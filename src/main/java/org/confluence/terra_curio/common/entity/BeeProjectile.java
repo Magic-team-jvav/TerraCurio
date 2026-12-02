@@ -7,16 +7,18 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.*;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.ProjectileUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.*;
-import org.confluence.lib.util.LibUtils;
+
+import org.confluence.lib.util.LibEntityUtils;
 import org.confluence.terra_curio.common.init.TCEntities;
 import org.jetbrains.annotations.Nullable;
 
 public class BeeProjectile extends Projectile {
+    private static final LibEntityUtils.WeaponTargeting TARGETING = new LibEntityUtils.WeaponTargeting(LibEntityUtils.TargetPolicy.ENEMY_ONLY);
+
     protected static final EntityDataAccessor<Boolean> DATA_IS_GIANT = SynchedEntityData.defineId(BeeProjectile.class, EntityDataSerializers.BOOLEAN);
     protected static final EntityDimensions SMALL = TCEntities.BEE_PROJECTILE.get().getDimensions().scale(0.5f);
     protected static final EntityDimensions GIANT = TCEntities.BEE_PROJECTILE.get().getDimensions();
@@ -65,10 +67,10 @@ public class BeeProjectile extends Projectile {
             }
         }
 
-        checkInsideBlocks();
         updateRotation();
         Vec3 vec3 = getDeltaMovement();
         move(MoverType.SELF, vec3);
+        checkInsideBlocks();
         Vec3 motion = getDeltaMovement();
         if (motion.x != vec3.x || motion.y != vec3.y || motion.z != vec3.z) {
             if (motion.x != vec3.x) motion = new Vec3(-vec3.x, vec3.y, vec3.z);
@@ -77,14 +79,15 @@ public class BeeProjectile extends Projectile {
             setDeltaMovement(motion);
             blockHitCount++;
         }
-        if (getInBlockState().liquid()) discard();
-        else if (blockHitCount > (isGiant() ? 2 : 1) || tickCount > (isGiant() ? 220 : 200))
+        if (!getInBlockState().getFluidState().isEmpty() ||
+                blockHitCount > (isGiant() ? 2 : 1) ||
+                tickCount > (isGiant() ? 220 : 200)
+        ) {
             discard();
+        }
 
         HitResult hitresult = ProjectileUtil.getHitResultOnMoveVector(this, this::canHitEntity);
-        checkInsideBlocks();
-        HitResult.Type hitresult$type = hitresult.getType();
-        if (hitresult$type == HitResult.Type.BLOCK) {
+        if (hitresult.getType() == HitResult.Type.BLOCK) {
             onHitBlock((BlockHitResult) hitresult);
         }
     }
@@ -94,7 +97,7 @@ public class BeeProjectile extends Projectile {
             double d0 = -1.0;
             Entity enemy = null;
             for (Entity entity : level().getEntities(this, new AABB(blockPosition()).inflate(8))) {
-                if (entity instanceof Enemy) {
+                if (canAcquireTarget(entity)) {
                     double d1 = entity.distanceToSqr(getX(), getY(), getZ());
                     if (d0 == -1.0 || d1 < d0) {
                         d0 = d1;
@@ -105,24 +108,33 @@ public class BeeProjectile extends Projectile {
             this.target = enemy;
         }
         if (target != null) {
-            if (target.isSpectator() || (target instanceof LivingEntity living && living.isDeadOrDying()))
+            if (!canKeepTarget(target))
                 this.target = null;
-            if (target != null) {
+            if (target != null && canKeepTarget(target)) {
                 Vec3 vec3 = target.getEyePosition().subtract(position()).normalize();
                 addDeltaMovement(vec3.scale(0.95).scale(isGiant() ? 0.15 : 0.05));
             }
         }
     }
 
+    protected boolean canAcquireTarget(Entity candidate) {
+        return TARGETING.canAcquire(getOwner(), candidate);
+    }
+
+    protected boolean canKeepTarget(Entity candidate) {
+        return TARGETING.canKeep(getOwner(), candidate);
+    }
+
     @Override
     protected void onHitEntity(EntityHitResult entityHitResult) {
         Entity entity = entityHitResult.getEntity();
-        if (getOwner() != null) {
+        if (!level().isClientSide && getOwner() != null) {
             float damage = baseDamage + (isGiant() ? random.nextInt(1, 4) : (random.nextBoolean() ? 1 : 0));
             entity.hurt(getDamageSource(), damage);
             if (isGiant()) {
-                Vec3 motion = entity.position().subtract(position()).normalize().scale(0.5);
-                entity.push(motion.x, motion.y, motion.z);
+                Entity target = LibEntityUtils.encounterOwner(entity);
+                Vec3 motion = target.position().subtract(position()).normalize().scale(0.5);
+                target.push(motion.x, motion.y, motion.z);
             }
         }
     }
@@ -147,7 +159,7 @@ public class BeeProjectile extends Projectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return LibUtils.canHitEntity(target, getOwner());
+        return LibEntityUtils.canHit(getOwner(), target);
     }
 
     @Override

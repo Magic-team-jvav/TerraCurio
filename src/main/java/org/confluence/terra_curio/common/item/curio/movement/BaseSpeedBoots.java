@@ -10,20 +10,16 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.lib.util.LibUtils;
 import org.confluence.terra_curio.TerraCurio;
 import org.confluence.terra_curio.client.TCClientConfigs;
-import org.confluence.terra_curio.client.handler.GravitationHandler;
 import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
 import org.confluence.terra_curio.client.handler.TCClientPacketHandler;
 import org.confluence.terra_curio.common.init.TCSoundEvents;
 import org.confluence.terra_curio.common.item.curio.BaseCurioItem;
 import org.confluence.terra_curio.network.c2s.SpeedBootsNBTPacketC2S;
 import org.confluence.terra_curio.util.CuriosUtils;
-import org.joml.Vector3f;
-import org.mesdag.particlestorm.particle.ParticleEmitter;
 import top.theillusivec4.curios.api.SlotContext;
 
 public class BaseSpeedBoots extends BaseCurioItem {
@@ -46,18 +42,9 @@ public class BaseSpeedBoots extends BaseCurioItem {
     }
 
     @Override
-    protected void particleTick(LivingEntity living, ParticleEmitter emitter, ResourceLocation particle) {
-        if (emitter.parentRotation == null) {
-            emitter.parentRotation = new Vector3f();
-        }
-        emitter.active = living.zza > 0.0F && !living.horizontalCollision;
-
-        if (emitter.active) {
-            if (GravitationHandler.isShouldRot(living)) {
-                emitter.offsetPos = new Vec3(0, living.getBbHeight(), 0);
-            } else {
-                emitter.offsetPos = Vec3.ZERO;
-            }
+    protected void particleTick(SlotContext slotContext, LivingEntity living) {
+        if (TCClientConfigs.showShoesParticle) {
+            super.particleTick(slotContext, living);
         }
     }
 
@@ -73,7 +60,8 @@ public class BaseSpeedBoots extends BaseCurioItem {
             int speed = LibUtils.getItemStackNbtNoCopy(stack).getInt(KEY);
             if (player.zza > 0 && !player.horizontalCollision && !player.isCrouching()) {
                 if (player.onGround()) {
-                    if (TCClientPacketHandler.isHasMagiluminescence() || PlayerJumpHandler.isInfiniteFlight()) acceleration *= 2;
+                    if (TCClientPacketHandler.isHasMagiluminescence() || PlayerJumpHandler.isInfiniteFlight())
+                        acceleration *= 2;
                     int actually = Math.min(maxSpeed - speed, acceleration);
                     int value = speed + actually;
                     if (actually > 0) {
@@ -83,9 +71,6 @@ public class BaseSpeedBoots extends BaseCurioItem {
                     if (TCClientConfigs.playShoesSound && player.level().getGameTime() % (ratio < 0.5F ? 6L : 4L) == 0) {
                         player.playSound(TCSoundEvents.SHOES_WALK.get(), TCClientConfigs.shoesSoundVolume, 1.0F);
                     }
-                }
-                if (TCClientConfigs.showShoesParticle) {
-                    // todo particle
                 }
             } else if (speed != 0) {
                 PacketDistributor.sendToServer(new SpeedBootsNBTPacketC2S(slotContext.index(), 0));

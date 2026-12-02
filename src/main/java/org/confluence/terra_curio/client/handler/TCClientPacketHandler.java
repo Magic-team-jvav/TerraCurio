@@ -24,17 +24,19 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.common.NeoForgeMod;
+import org.confluence.lib.client.handler.GravitationHandler;
 import org.confluence.terra_curio.api.event.PlayerAboutToAutoAttackEvent;
 import org.confluence.terra_curio.api.event.PlayerEmptyAutoAttackEvent;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.integration.bettercombat.BetterCombatHelper;
 import org.confluence.terra_curio.mixin.client.accessor.MinecraftAccessor;
 
-import static org.confluence.terra_curio.network.s2c.BroadcastRenderPacketS2C.LUMINANCE_MASK;
 import static org.confluence.terra_curio.network.s2c.BroadcastRenderPacketS2C.NEPTUNES_SHELL;
+import static org.confluence.terra_curio.network.s2c.BroadcastRenderPacketS2C.decodeLuminance;
 import static org.confluence.terra_curio.network.s2c.CurioExistsPacketS2C.*;
 
 public final class TCClientPacketHandler {
+    private static boolean[] curiosExists;
     private static boolean autoAttack = false;
     private static boolean hasCthulhu = false;
     private static boolean hasTabi = false;
@@ -51,6 +53,11 @@ public final class TCClientPacketHandler {
     private static final Int2IntMap remoteLuminance = new Int2IntArrayMap();
     private static final Int2IntMap pickupDelayStorage = new Int2IntArrayMap();
     private static final Int2IntMap pickupDelayCounter = Util.make(new Int2IntArrayMap(), map -> map.defaultReturnValue(0));
+
+    /// for local
+    public static boolean isCuriosExists(int index) {
+        return curiosExists != null && index >= 0 && index < curiosExists.length && curiosExists[index];
+    }
 
     public static boolean couldAutoAttack() {
         return autoAttack;
@@ -104,16 +111,17 @@ public final class TCClientPacketHandler {
         rightClickSubtractor = amount;
     }
 
-    public static void handleCurioExists(int item) {
-        autoAttack = (item & AUTO_ATTACK) != 0;
-        hasCthulhu = (item & SHIELD_OF_CTHULHU) != 0;
-        hasTabi = (item & TABI) != 0;
-        ScopeFovHandler.hasScope = (item & SCOPE) != 0;
-        GravitationHandler.hasGlobe = (item & GRAVITY_GLOBE) != 0;
-        hasMagiluminescence = (item & MAGILUMINESCENCE) != 0;
-        canFloating = (item & FLOAT_ON_LIQUID_SURFACE) != 0;
-        iceSafe = (item & ICE_SAFE) != 0;
-        boneGlove = (item & BONE_GLOVE) != 0;
+    public static void handleCurioExists(boolean[] exists) {
+        curiosExists = exists;
+        autoAttack = isCuriosExists(AUTO_ATTACK);
+        hasCthulhu = isCuriosExists(SHIELD_OF_CTHULHU);
+        hasTabi = isCuriosExists(TABI);
+        ScopeFovHandler.hasScope = isCuriosExists(SCOPE);
+        GravitationHandler.setForceEnable(isCuriosExists(GRAVITY_GLOBE));
+        hasMagiluminescence = isCuriosExists(MAGILUMINESCENCE);
+        canFloating = isCuriosExists(FLOAT_ON_LIQUID_SURFACE);
+        iceSafe = isCuriosExists(ICE_SAFE);
+        boneGlove = isCuriosExists(BONE_GLOVE);
     }
 
     public static void handleItemPickupDelay(int id, int delay) {
@@ -148,7 +156,9 @@ public final class TCClientPacketHandler {
     }
 
     private static void applyAutoAttack(Minecraft minecraft, LocalPlayer player) {
-        if (!TCClientConfigs.autoAttack || minecraft.gameMode == null || minecraft.gameMode.isDestroying()) return;
+        if (!TCClientConfigs.autoAttack || minecraft.gameMode == null || minecraft.gameMode.isDestroying()) {
+            return;
+        }
         ItemStack itemStack = player.getMainHandItem();
         if (itemStack.onEntitySwing(player, InteractionHand.MAIN_HAND)) return;
         if (BetterCombatHelper.hasWeaponAttributes(itemStack)) return;
@@ -186,16 +196,17 @@ public final class TCClientPacketHandler {
     public static void handleRender(int playerId, short render, Player localPlayer) {
         if (localPlayer.level().getEntity(playerId) instanceof AbstractClientPlayer clientPlayer) {
             if (localPlayer == clientPlayer) {
-                luminance = render & LUMINANCE_MASK;
+                luminance = decodeLuminance(render);
                 hasNeptunesShell = (render & NEPTUNES_SHELL) == NEPTUNES_SHELL;
             } else {
-                remoteLuminance.put(playerId, render & LUMINANCE_MASK);
+                remoteLuminance.put(playerId, decodeLuminance(render));
                 remoteNeptuneShell.put(playerId, (render & NEPTUNES_SHELL) == NEPTUNES_SHELL);
             }
         }
     }
 
     public static void reset() {
+        curiosExists = null;
         autoAttack = false;
         hasCthulhu = false;
         hasTabi = false;

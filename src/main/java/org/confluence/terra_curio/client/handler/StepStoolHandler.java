@@ -2,6 +2,7 @@ package org.confluence.terra_curio.client.handler;
 
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import org.confluence.lib.client.handler.GravitationHandler;
 import org.confluence.terra_curio.client.TCKeyBindings;
 import org.confluence.terra_curio.network.c2s.StepStoolSteppingPacketC2S;
 import org.confluence.terra_curio.network.s2c.StepStoolSteppingPacketS2C;
@@ -17,7 +18,7 @@ public final class StepStoolHandler {
 
     public static void handle(LocalPlayer player) {
         if (slot == StepStoolSteppingPacketS2C.NO_CURIO || (actualStep == 0 && !player.onGround())) {
-            actualStep = 0;
+            setActualStep((byte) 0);
             return;
         }
 
@@ -56,13 +57,13 @@ public final class StepStoolHandler {
     }
 
     public static void reset() {
-        actualStep = 0;
+        setActualStep((byte) 0);
         maxStep = 0;
         slot = StepStoolSteppingPacketS2C.NO_CURIO;
     }
 
     public static void setStep(byte actualStep, boolean increase) {
-        StepStoolHandler.actualStep = actualStep;
+        setActualStep(actualStep);
         byte step = actualStep;
         if (increase) step = (byte) (actualStep | INCREASE);
         StepStoolSteppingPacketC2S.sendToServer(slot, step);
@@ -76,9 +77,15 @@ public final class StepStoolHandler {
         return actualStep > 0;
     }
 
+    ///
+    private static void setActualStep(byte step) {
+        actualStep = step;
+        GravitationHandler.setForceCancel(onStool());
+    }
+
     public static void handlePacket(int slot, int maxStep) {
         if (slot == StepStoolSteppingPacketS2C.RESET_STEP) {
-            StepStoolHandler.actualStep = 0;
+            setActualStep((byte) 0);
             StepStoolHandler.maxStep = maxStep;
         } else {
             StepStoolHandler.maxStep = maxStep;

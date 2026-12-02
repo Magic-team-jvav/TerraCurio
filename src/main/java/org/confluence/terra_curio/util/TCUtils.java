@@ -33,9 +33,9 @@ import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.common.EffectCures;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.network.PacketDistributor;
+import org.confluence.lib.common.LibEffects;
 import org.confluence.lib.common.LibTags;
-import org.confluence.lib.util.LibUtils;
-import org.confluence.lib.util.VectorUtils;
+import org.confluence.lib.util.LibEntityUtils;
 import org.confluence.terra_curio.TerraCurio;
 import org.confluence.terra_curio.api.primitive.PrimitiveValue;
 import org.confluence.terra_curio.api.primitive.UnitValue;
@@ -46,8 +46,8 @@ import org.confluence.terra_curio.common.component.PrimitiveValueComponent;
 import org.confluence.terra_curio.common.entity.BeeProjectile;
 import org.confluence.terra_curio.common.entity.StarCloakEntity;
 import org.confluence.terra_curio.common.init.*;
-import org.confluence.terra_curio.mixed.IEntity;
-import org.confluence.terra_curio.mixed.ILivingEntity;
+import org.confluence.terra_curio.mixed.ITCEntity;
+import org.confluence.terra_curio.mixed.ITCLivingEntity;
 import org.confluence.terra_curio.network.InfoDisablePacket;
 import org.confluence.terra_curio.network.c2s.PlayerSprintPacketC2S;
 import org.confluence.terra_curio.network.s2c.*;
@@ -61,8 +61,8 @@ public final class TCUtils {
     public static final AttributeModifier ICE_SPEED_MODIFIER = new AttributeModifier(TerraCurio.asResource("ice_speed"), 0.2, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL);
 
     public static void applyFireAttack(DamageSource damageSource, Entity victim) {
-        if (damageSource.is(LibTags.DamageTypes.AS_MELEE_ATTACK) &&
-                damageSource.getEntity() instanceof LivingEntity living &&
+        if (damageSource.getEntity() instanceof LivingEntity living &&
+                damageSource.is(LibTags.DamageTypes.AS_MELEE_ATTACK) &&
                 hasType(living, TCItems.FIRE$ATTACK)
         ) {
             float f = living.getRandom().nextFloat();
@@ -85,19 +85,17 @@ public final class TCUtils {
         if (attacker != null && attacker.getType().is(attachment.getValue(TCItems.MOB$IGNORE))) {
             return true;
         }
-        if (IEntity.of(living).terra_curio$getCthulhuSprintingTime() > 10 && attachment.contains(TCItems.SHIELD$OF$CTHULHU)) {
+        if (ITCEntity.of(living).terra_curio$getCthulhuSprintingTime() > 10 && attachment.contains(TCItems.SHIELD$OF$CTHULHU)) {
             return true;
         }
         if (attachment.contains(TCItems.FIRE$IMMUNE) && isFire(damageSource)) {
             living.clearFire();
             return true;
         }
-        return TCAttributes.applyDodge(living, living.getRandom());
+        return false;
     }
 
-    /**
-     * 不包括熔岩
-     */
+    /// 不包括熔岩
     public static boolean isFire(DamageSource damageSource) {
         return damageSource.is(DamageTypes.IN_FIRE) ||
                 damageSource.is(DamageTypes.ON_FIRE) ||
@@ -115,7 +113,7 @@ public final class TCUtils {
         boolean starClock = attachment.contains(TCItems.STAR$CLOCK);
         if (starClock) {
             Level level = living.level();
-            List<Entity> list = level.getEntities(living, new AABB(living.blockPosition()).inflate(4.0, 3.0, 4.0), entity -> entity instanceof Enemy);
+            List<Entity> list = level.getEntities(living, new AABB(living.blockPosition()).inflate(4.0, 3.0, 4.0), entity -> StarCloakEntity.TARGETING.canAcquire(living, entity));
             for (int i = 0; i < 3; i++) {
                 Entity target;
                 if (list.isEmpty()) {
@@ -139,7 +137,7 @@ public final class TCUtils {
                 projectile.setPos(living.position().add(random.nextInt(3) - 1.0, 2.0, random.nextInt(3) - 1.0));
                 living.level().addFreshEntity(projectile);
             }
-            living.addEffect(new MobEffectInstance(TCEffects.HONEY, 100));
+            living.addEffect(new MobEffectInstance(LibEffects.HONEY, 100));
         }
     }
 
@@ -157,7 +155,9 @@ public final class TCUtils {
     }
 
     public static float applyBrainOfConfusion(LivingEntity living, RandomSource randomSource, DamageSource damageSource, float amount) {
-        if (damageSource.is(TCTags.HARMFUL_EFFECT)) return amount;
+        if (damageSource.getEntity() == null || damageSource.is(TCTags.HARMFUL_EFFECT)) {
+            return amount;
+        }
         if (!AccessoriesAttachment.of(living).contains(TCItems.BRAIN$OF$CONFUSION)) {
             return amount;
         }
@@ -172,15 +172,19 @@ public final class TCUtils {
             else if (amount <= 100) rangeMax = amount * 0.75F + 525;
             else rangeMax = amount * 0.1875F + 806.25F;
             float range = Mth.nextFloat(randomSource, rangeMin, rangeMax) / 24;
-            int duration = randomSource.nextInt((int) (90 + amount / 3), (int) (300 + amount / 2));
-            living.level().getEntities(living, new AABB(living.blockPosition()).inflate(range), entity -> entity instanceof Enemy).forEach(enemy -> {
+            int origin = (int) (90 + amount / 3);
+            int bound = (int) (300 + amount / 2);
+            if (origin >= bound) return amount;
+            int duration = origin + randomSource.nextInt(bound - origin);
+            AABB aabb = new AABB(living.blockPosition()).inflate(range);
+            for (Entity enemy : living.level().getEntities(living, aabb, entity -> entity instanceof Enemy)) {
                 if (enemy instanceof LivingEntity living1) {
-                    living1.addEffect(new MobEffectInstance(TCEffects.CONFUSED, duration));
+                    living1.addEffect(new MobEffectInstance(LibEffects.CONFUSED, duration));
                 }
-            });
+            }
         }
-        if (randomSource.nextFloat() < 0.1667F && !living.hasEffect(TCEffects.CEREBRAL_MINDTRICK)) {
-            living.addEffect(new MobEffectInstance(TCEffects.CEREBRAL_MINDTRICK, 80));
+        if (randomSource.nextFloat() < 0.1667F && !living.hasEffect(LibEffects.CEREBRAL_MINDTRICK)) {
+            living.addEffect(new MobEffectInstance(LibEffects.CEREBRAL_MINDTRICK, 80));
             return 0.0F;
         }
         return amount;
@@ -190,17 +194,17 @@ public final class TCUtils {
         return !AccessoriesAttachment.of(living).contains(TCItems.MAGIC$QUIVER) || living.getRandom().nextFloat() >= 0.2F;
     }
 
-    public static void resetClientPacket(ServerPlayer serverPlayer) {
-        InfoCurioCheckPacketS2C.sendToClient(serverPlayer, serverPlayer.getInventory());
-        InfoDisablePacket.sendToClient(serverPlayer);
-        CurioExistsPacketS2C.sendToClient(serverPlayer);
-        PlayerClimbPacketS2C.sendToClient(serverPlayer);
-        PlayerJumpPacketS2C.sendToClient(serverPlayer);
-        PlayerFlyPacketS2C.sendToClient(serverPlayer);
-        RightClickSubtractorPacketS2C.sendToClient(serverPlayer);
-        InfiniteFlightPacketS2C.sendToClient(serverPlayer);
-        BroadcastRenderPacketS2C.sendToPlayersTrackingTarget(serverPlayer);
-        FluidWalkUpdatePacketS2C.sendToClient(serverPlayer);
+    public static void resetClientPacket(ServerPlayer player) {
+        InfoCurioCheckPacketS2C.sendToClient(player, player.getInventory());
+        InfoDisablePacket.sendToClient(player);
+        CurioExistsPacketS2C.sendToClient(player);
+        PlayerClimbPacketS2C.sendToClient(player);
+        PlayerJumpPacketS2C.sendToClient(player);
+        PlayerFlyPacketS2C.sendToClient(player);
+        RightClickSubtractorPacketS2C.sendToClient(player);
+        InfiniteFlightPacketS2C.sendToClient(player);
+        BroadcastRenderPacketS2C.sendToPlayersTrackingTarget(player);
+        FluidWalkUpdatePacketS2C.sendToClient(player);
     }
 
     // confluence mixin here
@@ -251,7 +255,7 @@ public final class TCUtils {
                 walkableFluidStates.add(state);
             }
         });
-        ((ILivingEntity) player).terra_curio$resetLastWalkedFluidState(walkableFluidStates);
+        ITCLivingEntity.of(player).terra_curio$resetLastWalkedFluidState(walkableFluidStates);
     }
 
     public static void applyFluidWalk(Player player) {
@@ -276,22 +280,20 @@ public final class TCUtils {
     }
 
     public static boolean isFluidWalkable(LivingEntity living, FluidState fluidState) {
-        if (fluidState.isEmpty() || living.isCrouching() || !IEntity.of(living).terra_curio$isPlayer()) {
+        if (fluidState.isEmpty() || living.isCrouching() || !(living instanceof Player)) {
             return false;
         }
-        ILivingEntity iLiving = (ILivingEntity) living;
-        if (iLiving.terra_curio$getLastWalkedFluidState() == fluidState) {
+        if (ITCLivingEntity.of(living).terra_curio$getLastWalkedFluidState() == fluidState) {
             return true;
-        } else if (iLiving.terra_curio$isFluidWalkable(fluidState)) {
-            iLiving.terra_curio$setLastWalkedFluidState(fluidState);
+        } else if (ITCLivingEntity.of(living).terra_curio$isFluidWalkable(fluidState)) {
+            ITCLivingEntity.of(living).terra_curio$setLastWalkedFluidState(fluidState);
             return true;
         }
         return false; // confluence mixin here
     }
 
     public static boolean applyTotemAbility(LivingEntity living) {
-        ILivingEntity iLiving = (ILivingEntity) living;
-        if (iLiving.terra_curio$getTotemCooldown() == 0) {
+        if (ITCLivingEntity.of(living).terra_curio$getTotemCooldown() == 0) {
             int cooldown = getValue(living, TCItems.TOTEM$WITH$COOLDOWN);
             if (cooldown > 0) {
                 living.setHealth(1.0F);
@@ -300,31 +302,31 @@ public final class TCUtils {
                 living.addEffect(new MobEffectInstance(MobEffects.ABSORPTION, 100, 1));
                 living.addEffect(new MobEffectInstance(MobEffects.FIRE_RESISTANCE, 800, 0));
                 living.level().broadcastEntityEvent(living, EntityEvent.TALISMAN_ACTIVATE);
-                iLiving.terra_curio$setTotemCooldown(cooldown);
+                ITCLivingEntity.of(living).terra_curio$setTotemCooldown(cooldown);
                 return true;
             } else {
-                iLiving.terra_curio$setTotemCooldown(-1);
+                ITCLivingEntity.of(living).terra_curio$setTotemCooldown(-1);
             }
         }
         return false;
     }
 
     public static void applyCthulhuTouch(Player player, Entity touched) {
-        if (player == touched || IEntity.of(player).terra_curio$getCthulhuSprintingTime() <= 20)
+        if (player == touched || ITCEntity.of(player).terra_curio$getCthulhuSprintingTime() <= 20)
             return;
-        if (LibUtils.getOwner(touched) instanceof LivingEntity target && player != target) {
+        if (LibEntityUtils.getOwner(touched) instanceof LivingEntity target && player != target) {
             Vec3 vector = player.getDeltaMovement();
-            VectorUtils.knockBack(player, touched, new Vec3(vector.x * 1.2, 0.2, vector.z * 1.2));
+            LibEntityUtils.knockBack(player, touched, new Vec3(vector.x * 1.2, 0.2, vector.z * 1.2));
             touched.hurt(player.damageSources().playerAttack(player), 7.8F);
             player.setDeltaMovement(vector.scale(-0.9));
-            IEntity.of(player).terra_curio$setCthulhuSprintingTime(20);
+            ITCEntity.of(player).terra_curio$setCthulhuSprintingTime(20);
         }
     }
 
     private static boolean sprintKeyDown = false;
 
     public static void applyCthulhuSprinting(boolean down, Player player) {
-        if (IEntity.of(player).terra_curio$getCthulhuSprintingTime() > 0 || player.isFallFlying()) {
+        if (ITCEntity.of(player).terra_curio$getCthulhuSprintingTime() > 0 || player.isFallFlying()) {
             return;
         }
         boolean sprint = false;
@@ -345,7 +347,7 @@ public final class TCUtils {
             float f = player.getYRot() * Mth.DEG_TO_RAD;
             double factor = player.onGround() ? 1.6 : 1.2;
             player.setDeltaMovement(player.getDeltaMovement().add(-Mth.sin(f) * factor, 0.0D, Mth.cos(f) * factor));
-            IEntity.of(player).terra_curio$setCthulhuSprintingTime(32);
+            ITCEntity.of(player).terra_curio$setCthulhuSprintingTime(32);
         }
     }
 
@@ -383,7 +385,7 @@ public final class TCUtils {
     }
 
     public static boolean isIceSafe(LivingEntity self) {
-        if (IEntity.of(self).terra_curio$isPlayer() && ((Player) self).isLocalPlayer()) {
+        if (self instanceof Player player && player.isLocalPlayer()) {
             return TCClientPacketHandler.isIceSafe();
         }
         return TCUtils.hasType(self, TCItems.ICE$SAFE);
@@ -395,10 +397,5 @@ public final class TCUtils {
             return false;
         }
         return original;
-    }
-
-    // confluence mixin here
-    public static @Nullable Object getTeam(Player player) {
-        return player.getTeam();
     }
 }

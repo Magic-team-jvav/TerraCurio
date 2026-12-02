@@ -3,10 +3,10 @@ plugins {
     id 'eclipse'
     id 'idea'
     id 'maven-publish'
-    id 'net.neoforged.moddev' version '2.0.88'
+    id 'net.neoforged.moddev' version '2.0.140'
 }
 
-version = mod_version
+version = mod_version + "+" + minecraft_version
 group = mod_group_id
 
 repositories {
@@ -14,10 +14,12 @@ repositories {
 }
 
 base {
-    archivesName = mod_id
+    archivesName = "TerraCurio-neoforge"
 }
 
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+boolean isRunningInIdea = System.getProperty("idea.active") == "true"
 
 neoForge {
     // Specify the version of NeoForge to use.
@@ -77,6 +79,16 @@ neoForge {
             // You can set various levels here.
             // Please read: https://stackoverflow.com/questions/2031163/when-to-use-the-different-log-levels
             logLevel = org.slf4j.event.Level.DEBUG
+
+            jvmArguments.addAll([
+                    // 忽略无效指令，避免有的人没安装 JetBrain Runtime 无法启动游戏
+                    "-XX:+IgnoreUnrecognizedVMOptions",
+                    // 启用 JetBrain Runtime 热重载功能
+                    "-XX:+AllowEnhancedClassRedefinition"
+            ])
+            if (isRunningInIdea) {
+                systemProperty "terminal.jline", "true"
+            }
         }
     }
 
@@ -127,26 +139,32 @@ repositories {
         name "org.confluenceSnapshots"
         url "https://maven.confluence.ink/snapshots"
     }
+    maven {
+        name = 'GeckoLib'
+        url 'https://dl.cloudsmith.io/public/geckolib3/geckolib/maven/'
+        content {
+            includeGroup("software.bernie.geckolib")
+        }
+    }
 }
 
-boolean dev = false
+boolean slim = true
 
 dependencies {
     implementation "top.theillusivec4.curios:curios-neoforge:${curios_version}"
-    if (dev) {
-        implementation("org.mesdag:ParticleStorm:${particle_storm_version}")
-        implementation project(":Confluence-Magic-Lib")
+    implementation "software.bernie.geckolib:geckolib-neoforge-${minecraft_version}:${geckolib_version}"
+    if (slim) {
+        implementation("org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particlestorm_version}")
+        implementation(project(":Confluence-Magic-Lib"))
     } else {
-        implementation(jarJar("org.mesdag:ParticleStorm:${particle_storm_version}"))
-        implementation(jarJar("org.confluence.lib:Confluence-Magic-Lib:${confluence_lib_version}"))
+        implementation(jarJar("org.mesdag:ParticleStorm-neoforge-${minecraft_version}:${particlestorm_version}"))
+        implementation(jarJar(project(":Confluence-Magic-Lib")))
     }
 
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
 
-    compileOnly "curse.maven:dynamiclights-reforged-551736:5807536"
-    //runtimeOnly "curse.maven:dynamiclights-reforged-551736:5807536"
 
     compileOnly "curse.maven:air-hop-323071:5736739"
 //    runtimeOnly "curse.maven:air-hop-323071:5736739"
@@ -163,7 +181,6 @@ tasks.withType(ProcessResources).configureEach {
     var replaceProperties = [minecraft_version      : minecraft_version,
                              minecraft_version_range: minecraft_version_range,
                              neo_version            : neo_version,
-                             neo_version_range      : neo_version_range,
                              loader_version_range   : loader_version_range,
                              mod_id                 : mod_id,
                              mod_name               : mod_name,

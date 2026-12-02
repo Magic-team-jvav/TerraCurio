@@ -12,11 +12,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import org.confluence.lib.common.LibDamageTypes;
+import org.confluence.lib.util.LibEntityUtils;
 import org.confluence.lib.util.LibUtils;
-import org.confluence.terra_curio.common.init.TCDamageTypes;
 import org.confluence.terra_curio.common.init.TCEntities;
 
 public class StarCloakEntity extends Projectile {
+    public static final LibEntityUtils.WeaponTargeting TARGETING = new LibEntityUtils.WeaponTargeting(LibEntityUtils.TargetPolicy.ENEMY_ONLY);
     private static final EntityDataAccessor<Boolean> DATA_MANA = SynchedEntityData.defineId(StarCloakEntity.class, EntityDataSerializers.BOOLEAN);
     private final boolean hasMana;
     private int age;
@@ -83,7 +85,7 @@ public class StarCloakEntity extends Projectile {
         if (isManaState()) {
             LibUtils.forMixin$Inject();
         } else {
-            pResult.getEntity().hurt(TCDamageTypes.of(level(), TCDamageTypes.STAR_CLOAK, getOwner()), 10.0F);
+            pResult.getEntity().hurt(LibDamageTypes.of(level(), LibDamageTypes.STAR_CLOAK, getOwner()), 10.0F);
         }
     }
 
@@ -98,7 +100,7 @@ public class StarCloakEntity extends Projectile {
         } else if (isManaState()) {
             return target == getOwner();
         } else {
-            return LibUtils.canHitEntity(target, getOwner());
+            return LibEntityUtils.canHitEntity(target, getOwner());
         }
     }
 

@@ -6,11 +6,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
+import org.confluence.lib.client.handler.GravitationHandler;
 import org.confluence.terra_curio.api.primitive.MayFlyAbilityValue;
 import org.confluence.terra_curio.client.sound.RocketBootsBoostSoundInstance;
 import org.confluence.terra_curio.client.sound.RocketBootsStopSoundInstance;
@@ -18,18 +21,19 @@ import org.confluence.terra_curio.common.init.TCItems;
 import org.confluence.terra_curio.common.init.TCSoundEvents;
 import org.confluence.terra_curio.common.item.curio.combat.RamRune;
 import org.confluence.terra_curio.integration.airhop.AirHopHelper;
+import org.confluence.terra_curio.mixed.ITCLivingEntity;
 import org.confluence.terra_curio.mixin.accessor.LivingEntityAccessor;
 import org.confluence.terra_curio.network.c2s.PlayerJumpPacketC2S;
 import org.confluence.terra_curio.network.c2s.RamRuneFallPacketC2S;
 import org.confluence.terra_curio.util.CuriosUtils;
+import org.confluence.terra_curio.util.JumpParticleState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import static org.confluence.terra_curio.network.c2s.PlayerJumpPacketC2S.JUMP_BY_SELF;
-import static org.confluence.terra_curio.network.c2s.PlayerJumpPacketC2S.RESET_FALL_DISTANCE;
+import static org.confluence.terra_curio.network.c2s.PlayerJumpPacketC2S.*;
 
 public final class PlayerJumpHandler {
     private static boolean jumpKeyDown = true;
@@ -41,32 +45,31 @@ public final class PlayerJumpHandler {
     private static int maxSandstormTicks = 0;
     private static int remainSandstormTicks = 0;
     private static boolean sandstormFinished = false;
-    public static boolean isOnSandstormJump = false;
 
     private static float blizzardSpeed = 0.0F;
     private static int maxBlizzardTicks = 0;
     private static int remainBlizzardTicks = 0;
     private static boolean blizzardFinished = false;
-    public static boolean isOnBlizzardJump = false;
 
     private static float tsunamiSpeed = 0.0F;
     private static boolean tsunamiFinished = false;
-    public static boolean isOnTsunamiJump = false;
 
     private static float cloudSpeed = 0.0F;
     private static boolean cloudFinished = false;
-    public static boolean isOnCloudJump = false;
 
     private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = Map.of();
     private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = Map.of();
-    private static boolean onWings = false;
+    /// 本次按键是否已经启动过"火箭靴及其它无滑翔能力的飞行饰品"。
+    /// 这类饰品只能由一次按键启动，启动后按住持续生效；不能在离地瞬间自动接管。
+    private static boolean otherFlightEngaged = false;
+    private static boolean onFlight = false;
     private static boolean horizontalFlight = false;
     private static boolean infiniteFlight = false;
     private static float infiniteFlightSpeed = 0.0F;
 
     private static ResourceKey<Item> currentFlight;
     private static ResourceKey<Item> lastFlight;
-    private static boolean onFlight = false;
+    private static boolean onGlide = false;
 
     public static void handle(LocalPlayer localPlayer, boolean jumping) {
         if (StepStoolHandler.onStool()) return;
@@ -74,6 +77,7 @@ public final class PlayerJumpHandler {
         if (lastFlight != currentFlight) {
             if (currentFlight == TCItems.ROCKET_BOOTS.getKey()) {
                 Minecraft.getInstance().getSoundManager().play(new RocketBootsBoostSoundInstance(localPlayer));
+                ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().rocketBoostPending = true;
             } else if (lastFlight == TCItems.ROCKET_BOOTS.getKey()) {
                 Minecraft.getInstance().getSoundManager().play(new RocketBootsStopSoundInstance(localPlayer));
             }
@@ -82,6 +86,7 @@ public final class PlayerJumpHandler {
 
         if (localPlayer.onGround()) {
             reset(true);
+            ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().clear();
         } else if (jumping) {
             if (!jumpKeyDown && !localPlayer.getAbilities().flying && localPlayer.isShiftKeyDown() && CuriosUtils.hasCurio(localPlayer, RamRune.class)) {
                 Vec3 vec3 = localPlayer.getDeltaMovement();
@@ -96,13 +101,92 @@ public final class PlayerJumpHandler {
                 return;
             }
 
+            // 本次按键是否是"新按下"：飞行饰品只认这个信号，悬空一直按住不算
+            boolean freshPress = !jumpKeyDown;
+
+            // 优先级：多段跳 -> 火箭靴 -> 翅膀
+            // 1. 多段跳：一次按键只触发一次，并且必须优先于所有飞行饰品
+            if (freshPress) {
+                if (!fartFinished && fartSpeed > 0.0) {
+                    fartFinished = true;
+                    ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().fartPending = true;
+                    jumpKeyDown = true;
+                    multiJump(localPlayer, fartSpeed, PlayerJumpPacketC2S.JUMP_FART);
+                    localPlayer.playSound(TCSoundEvents.FART_SOUND.get());
+                    return;
+                } else if (!sandstormFinished && sandstormSpeed > 0.0) {
+                    JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
+                    if (remainSandstormTicks-- > 0) {
+                        oneTimeJump(localPlayer, sandstormSpeed, PlayerJumpPacketC2S.JUMP_SANDSTORM);
+                        jumpState.sandstormTicks = 1;
+                    } else {
+                        // 跳跃次数已用尽：立刻标记完成，否则残留的多段跳会在整段按住期间拦住火箭靴与翅膀
+                        sandstormFinished = true;
+                        jumpKeyDown = true;
+                        jumpState.sandstormTicks = 0;
+                    }
+                    return;
+                } else if (!blizzardFinished && blizzardSpeed > 0.0) {
+                    JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
+                    if (remainBlizzardTicks-- > 0) {
+                        oneTimeJump(localPlayer, blizzardSpeed, PlayerJumpPacketC2S.JUMP_BLIZZARD);
+                        jumpState.blizzardTicks = 1;
+                    } else {
+                        // 同沙暴瓶：用尽后立刻放行飞行饰品
+                        blizzardFinished = true;
+                        jumpKeyDown = true;
+                        jumpState.blizzardTicks = 0;
+                    }
+                    return;
+                } else if (!tsunamiFinished && tsunamiSpeed > 0.0) {
+                    tsunamiFinished = true;
+                    ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().tsunamiPending = true;
+                    jumpKeyDown = true;
+                    multiJump(localPlayer, tsunamiSpeed, PlayerJumpPacketC2S.JUMP_TSUNAMI);
+                    localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
+                    return;
+                } else if (!cloudFinished && cloudSpeed > 0.0) {
+                    cloudFinished = true;
+                    ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().cloudPending = true;
+                    jumpKeyDown = true;
+                    multiJump(localPlayer, cloudSpeed, PlayerJumpPacketC2S.JUMP_CLOUD);
+                    localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
+                    return;
+                }
+            }
+            // 多段跳还没用完时，火箭靴与翅膀都不生效
+            if (hasMultiJump()) return;
+
+            // 2. 火箭靴及其它无滑翔能力的飞行饰品：由一次按键启动，启动后按住持续生效。
+            //    必须保留"只能由按键启动"这个条件：这类饰品的飞行会把竖直速度直接改写（飞毯是置 0），
+            //    一旦在离地瞬间就自动接管，就会把起跳的上升速度清零——飞毯从"起跳数秒/一定高度后悬浮"
+            //    退化成"起跳一小段就悬停"；同时它排在上面会把翅膀整个顶掉，翅膀永远进不了飞行态，
+            //    于是动画（NormalWingsGeoModel 依赖 onFlight/onGlide）看起来"丢失"了。
+            for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : otherFlyStacks.entrySet()) {
+                ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
+                int i = pair.rightInt();
+                if ((infiniteFlight || i > 0) && (otherFlightEngaged || freshPress)) {
+                    float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
+                    fly(pair.left().horizontalFlight(), localPlayer, flySpeed);
+                    otherFlightEngaged = true;
+                    if (!infiniteFlight) currentFlight = entry.getKey();
+                    pair.right(--i);
+                    if (infiniteFlight || i > 0) return;
+                }
+            }
+            // 燃料耗尽：本次按键不再重启，交给翅膀/滑翔
+            otherFlightEngaged = false;
+            currentFlight = null;
+
+            // 3. 翅膀：飞行时间用尽后才会进入滑翔
             for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : wingsFlyStacks.entrySet()) {
                 ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
                 int i = pair.rightInt();
                 if (infiniteFlight || i > 0) {
-                    onWings = true;
                     float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
                     boolean horizontal = pair.left().horizontalFlight();
+                    onFlight = true;
+                    onGlide = false;
                     fly(horizontal && localPlayer.isShiftKeyDown(), localPlayer, flySpeed);
                     if (!infiniteFlight) currentFlight = entry.getKey();
                     if (!horizontal || localPlayer.level().getGameTime() % 2 == 0) {
@@ -110,70 +194,49 @@ public final class PlayerJumpHandler {
                     }
                     if (infiniteFlight || i > 0) return;
                 } else if (!localPlayer.getAbilities().flying && localPlayer.getDeltaMovement().y < -0.15) {
-                    onWings = false;
                     onFlight = false;
+                    onGlide = true;
                     glide(localPlayer);
                 }
             }
             currentFlight = null;
-            if (jumpKeyDown) return;
-
-            if (!fartFinished && fartSpeed > 0.0) {
-                fartFinished = true;
-                jumpKeyDown = true;
-                multiJump(localPlayer, fartSpeed);
-                localPlayer.playSound(TCSoundEvents.FART_SOUND.get());
-            } else if (!sandstormFinished && sandstormSpeed > 0.0) {
-                if (remainSandstormTicks-- > 0) {
-                    oneTimeJump(localPlayer, sandstormSpeed);
-                    isOnSandstormJump = true;
-                } else {
-                    jumpKeyDown = true;
-                    isOnSandstormJump = false;
-                }
-            } else if (!blizzardFinished && blizzardSpeed > 0.0) {
-                if (remainBlizzardTicks-- > 0) {
-                    oneTimeJump(localPlayer, blizzardSpeed);
-                    isOnBlizzardJump = true;
-                } else {
-                    jumpKeyDown = true;
-                    isOnBlizzardJump = false;
-                }
-            } else if (!tsunamiFinished && tsunamiSpeed > 0.0) {
-                tsunamiFinished = true;
-                isOnTsunamiJump = true;
-                jumpKeyDown = true;
-                multiJump(localPlayer, tsunamiSpeed);
-                localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
-            } else if (!cloudFinished && cloudSpeed > 0.0) {
-                cloudFinished = true;
-                isOnCloudJump = true;
-                jumpKeyDown = true;
-                multiJump(localPlayer, cloudSpeed);
-                localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
-            } else if (!onWings) {
-                for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : otherFlyStacks.entrySet()) {
-                    ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
-                    int i = pair.rightInt();
-                    if (infiniteFlight || i > 0) {
-                        float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
-                        fly(pair.left().horizontalFlight(), localPlayer, flySpeed);
-                        if (!infiniteFlight) currentFlight = entry.getKey();
-                        pair.right(--i);
-                        if (infiniteFlight || i > 0) return;
-                    }
-                }
-                currentFlight = null;
-                jumpKeyDown = true;
-            }
+            jumpKeyDown = true;
         } else {
             jumpKeyDown = false;
             sandstormFinished = remainSandstormTicks < maxSandstormTicks;
             blizzardFinished = remainBlizzardTicks < maxBlizzardTicks;
-            isOnSandstormJump = false;
-            isOnBlizzardJump = false;
+            JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
+            jumpState.sandstormTicks = 0;
+            jumpState.blizzardTicks = 0;
+            otherFlightEngaged = false;
             onFlight = false;
+            onGlide = false;
             currentFlight = null;
+        }
+    }
+
+    /// 服务端广播"某玩家触发了跳跃"后，在客户端为对应的远程实体写入粒子状态。
+    /// 本地玩家由 [#handle] 直接驱动，无需此路径。
+    public static void handleJumpTriggered(int entityId, byte jumpType) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (minecraft.level == null) return;
+        Entity entity = minecraft.level.getEntity(entityId);
+        if (!(entity instanceof LivingEntity living) || entity == minecraft.player) return;
+        JumpParticleState jumpState = ITCLivingEntity.of(living).terra_curio$getJumpParticleState();
+        if ((jumpType & PlayerJumpPacketC2S.JUMP_SANDSTORM) != 0) {
+            jumpState.sandstormTicks = 3;
+        }
+        if ((jumpType & PlayerJumpPacketC2S.JUMP_BLIZZARD) != 0) {
+            jumpState.blizzardTicks = 3;
+        }
+        if ((jumpType & PlayerJumpPacketC2S.JUMP_TSUNAMI) != 0) {
+            jumpState.tsunamiPending = true;
+        }
+        if ((jumpType & PlayerJumpPacketC2S.JUMP_CLOUD) != 0) {
+            jumpState.cloudPending = true;
+        }
+        if ((jumpType & PlayerJumpPacketC2S.JUMP_FART) != 0) {
+            jumpState.fartPending = true;
         }
     }
 
@@ -182,7 +245,6 @@ public final class PlayerJumpHandler {
     }
 
     private static void fly(boolean horizontalFlight, LocalPlayer localPlayer, float flySpeed) {
-        onFlight = true;
         if (horizontalFlight) {
             horizontalFlight(localPlayer, flySpeed);
         } else {
@@ -200,12 +262,14 @@ public final class PlayerJumpHandler {
         tsunamiFinished = false;
         cloudFinished = false;
         setupRemainFlyTicks();
+        otherFlightEngaged = false;
         currentFlight = null;
         lastFlight = null;
-        onWings = false;
+        onFlight = false;
+        onGlide = false;
     }
 
-    public static void multiJump(LocalPlayer localPlayer, float speed) {
+    public static void multiJump(LocalPlayer localPlayer, float speed, byte jumpType) {
         Vec3 vec3 = localPlayer.getDeltaMovement();
         double motionY = ((LivingEntityAccessor) localPlayer).callGetJumpPower(GravitationHandler.getJumpDir()) * speed;
         localPlayer.setDeltaMovement(vec3.x, motionY, vec3.z);
@@ -215,16 +279,16 @@ public final class PlayerJumpHandler {
         }
         localPlayer.hasImpulse = true;
         localPlayer.resetFallDistance();
-        PacketDistributor.sendToServer(new PlayerJumpPacketC2S((byte) (JUMP_BY_SELF | RESET_FALL_DISTANCE), speed));
+        PacketDistributor.sendToServer(new PlayerJumpPacketC2S((byte) (JUMP_BY_SELF | RESET_FALL_DISTANCE), speed, jumpType));
     }
 
-    private static void oneTimeJump(LocalPlayer localPlayer, float speed) {
+    private static void oneTimeJump(LocalPlayer localPlayer, float speed, byte jumpType) {
         speed *= GravitationHandler.getJumpDir();
         Vec3 vec3 = localPlayer.getDeltaMovement();
         localPlayer.setDeltaMovement(vec3.x, speed, vec3.z);
         localPlayer.hasImpulse = true;
         localPlayer.resetFallDistance();
-        PacketDistributor.sendToServer(new PlayerJumpPacketC2S(RESET_FALL_DISTANCE, speed));
+        PacketDistributor.sendToServer(new PlayerJumpPacketC2S(RESET_FALL_DISTANCE, speed, jumpType));
     }
 
     private static void fly(LocalPlayer localPlayer, float speed) {
@@ -261,7 +325,7 @@ public final class PlayerJumpHandler {
         localPlayer.setDeltaMovement(motion.x + mx, y, motion.z + mz);
         localPlayer.hasImpulse = true;
         localPlayer.resetFallDistance();
-        PacketDistributor.sendToServer(new PlayerJumpPacketC2S(RESET_FALL_DISTANCE, y));
+        PacketDistributor.sendToServer(new PlayerJumpPacketC2S(RESET_FALL_DISTANCE, y, JUMP_NONE));
     }
 
     public static void handleJumpPacket(
@@ -310,6 +374,15 @@ public final class PlayerJumpHandler {
         infiniteFlightSpeed = f1.floatValue();
     }
 
+    /// 是否还有未用完的多段跳（多段跳优先于火箭靴与翅膀）。
+    private static boolean hasMultiJump() {
+        return (!fartFinished && fartSpeed > 0.0F)
+                || (!sandstormFinished && sandstormSpeed > 0.0F)
+                || (!blizzardFinished && blizzardSpeed > 0.0F)
+                || (!tsunamiFinished && tsunamiSpeed > 0.0F)
+                || (!cloudFinished && cloudSpeed > 0.0F);
+    }
+
     private static void setupRemainFlyTicks() {
         wingsFlyStacks.values().forEach(pair -> pair.right(pair.left().flyTicks()));
         otherFlyStacks.values().forEach(pair -> pair.right(pair.left().flyTicks()));
@@ -319,12 +392,12 @@ public final class PlayerJumpHandler {
         infiniteFlight = enable;
     }
 
-    public static boolean isOnFlight() {
-        return onFlight;
+    public static boolean isOnGlide() {
+        return onGlide;
     }
 
-    public static boolean isOnWings() {
-        return onWings;
+    public static boolean isOnFlight() {
+        return onFlight;
     }
 
     public static boolean isOnHorizontalFlight() {

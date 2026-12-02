@@ -6,33 +6,25 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.llamalad7.mixinextras.sugar.Local;
 import com.llamalad7.mixinextras.sugar.Share;
 import com.llamalad7.mixinextras.sugar.ref.LocalBooleanRef;
-import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.Vec3;
 import org.confluence.lib.mixed.SelfGetter;
-import org.confluence.terra_curio.common.init.TCAttributes;
-import org.confluence.terra_curio.common.init.TCEffects;
-import org.confluence.terra_curio.mixed.IEntity;
-import org.confluence.terra_curio.mixed.ILivingEntity;
+import org.confluence.terra_curio.mixed.ITCLivingEntity;
+import org.confluence.terra_curio.util.JumpParticleState;
 import org.confluence.terra_curio.util.TCUtils;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 import org.mesdag.particlestorm.particle.ParticleEmitter;
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
@@ -41,11 +33,13 @@ import java.util.Map;
 import java.util.Set;
 
 @Mixin(LivingEntity.class)
-public abstract class LivingEntityMixin implements ILivingEntity, SelfGetter<LivingEntity> {
+public abstract class LivingEntityMixin implements ITCLivingEntity, SelfGetter<LivingEntity> {
     @Unique
     private int terra_curio$totem_cooldown = -1;
     @Unique
     private Map<ResourceLocation, ParticleEmitter> terra_curio$emitters;
+    @Unique
+    private JumpParticleState terra_curio$jumpParticleState;
     @Unique
     private FluidState terra_curio$lastWalkedFluidState = null;
     @Unique
@@ -95,16 +89,12 @@ public abstract class LivingEntityMixin implements ILivingEntity, SelfGetter<Liv
         return terra_curio$emitters;
     }
 
-    @Shadow
-    public abstract boolean hasEffect(Holder<MobEffect> effect);
-
-    @ModifyArg(method = "checkFallDamage", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerLevel;sendParticles(Lnet/minecraft/core/particles/ParticleOptions;DDDIDDDD)I"), index = 2)
-    private double modifyParticlePosY(double pPosY) {
-        IEntity self = IEntity.of(confluence$self());
-        if (self.terra_curio$isShouldRot()) {
-            return pPosY + self.terra_curio$getDimensionHeight();
+    @Override
+    public @NotNull JumpParticleState terra_curio$getJumpParticleState() {
+        if (terra_curio$jumpParticleState == null) {
+            this.terra_curio$jumpParticleState = new JumpParticleState();
         }
-        return pPosY;
+        return terra_curio$jumpParticleState;
     }
 
     @ModifyReturnValue(method = "canFreeze", at = @At(value = "RETURN", ordinal = 1))
@@ -112,18 +102,8 @@ public abstract class LivingEntityMixin implements ILivingEntity, SelfGetter<Liv
         return TCUtils.applyFrozenImmune(confluence$self(), original);
     }
 
-    @WrapOperation(method = "getDamageAfterArmorAbsorb", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/damagesource/CombatRules;getDamageAfterAbsorb(Lnet/minecraft/world/entity/LivingEntity;FLnet/minecraft/world/damagesource/DamageSource;FF)F"))
-    private float armorPenetration(LivingEntity entity, float damage, DamageSource damageSource, float armorValue, float armorToughness, Operation<Float> original) {
-        return original.call(entity, damage, damageSource, TCAttributes.applyArmorPenetration(damageSource, armorValue), armorToughness);
-    }
-
-    @ModifyVariable(method = "travel", at = @At("HEAD"), argsOnly = true)
-    private Vec3 confused(Vec3 vec3) {
-        return hasEffect(TCEffects.CONFUSED) ? vec3.reverse() : vec3;
-    }
-
     @Inject(method = "travel", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;isInWater()Z", ordinal = 0))
-    private void cacheFluidWalkable(Vec3 travelVector, CallbackInfo ci, @Local FluidState fluidState, @Share("isFluidWalkable") LocalBooleanRef isFluidWalkable) {
+    private void cacheFluidWalkable(CallbackInfo ci, @Local FluidState fluidState, @Share("isFluidWalkable") LocalBooleanRef isFluidWalkable) {
         isFluidWalkable.set(TCUtils.isFluidWalkable(confluence$self(), fluidState));
     }
 
@@ -149,26 +129,31 @@ public abstract class LivingEntityMixin implements ILivingEntity, SelfGetter<Liv
         return original.call(instance, fluidState);
     }
 
-    @Inject(method = "canStandOnFluid", at = @At("RETURN"), cancellable = true)
-    private void standOnFluid(FluidState fluidState, CallbackInfoReturnable<Boolean> cir) {
-        if (!cir.getReturnValue() && TCUtils.isFluidWalkable(confluence$self(), fluidState)) {
-            cir.setReturnValue(true);
+    @ModifyReturnValue(method = "canStandOnFluid", at = @At("RETURN"))
+    private boolean standOnFluid(boolean original, FluidState fluidState) {
+        if (!original && TCUtils.isFluidWalkable(confluence$self(), fluidState)) {
+            return true;
         }
+        return original;
     }
 
     @Inject(method = "onChangedBlock", at = @At("TAIL"))
-    private void onMoved(ServerLevel level, BlockPos pos, CallbackInfo ci) {
+    private void onMoved(CallbackInfo ci, @Local(argsOnly = true) ServerLevel level) {
         TCUtils.onChangedBlock(confluence$self(), level);
     }
 
     @Inject(method = "checkTotemDeathProtection", at = @At(value = "CONSTANT", args = "nullValue=true"), cancellable = true)
-    private void useTotemAbility(DamageSource damageSource, CallbackInfoReturnable<Boolean> cir) {
-        if (TCUtils.applyTotemAbility(confluence$self())) cir.setReturnValue(true);
+    private void useTotemAbility(CallbackInfoReturnable<Boolean> cir) {
+        if (TCUtils.applyTotemAbility(confluence$self())) {
+            cir.setReturnValue(true);
+        }
     }
 
     @Inject(method = "tick", at = @At("TAIL"))
     private void tick(CallbackInfo ci) {
-        if (terra_curio$totem_cooldown > 0) this.terra_curio$totem_cooldown--;
+        if (terra_curio$totem_cooldown > 0) {
+            --this.terra_curio$totem_cooldown;
+        }
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))
