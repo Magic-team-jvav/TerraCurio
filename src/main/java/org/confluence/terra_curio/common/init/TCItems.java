@@ -150,7 +150,6 @@ public final class TCItems {
 
 
     public static final PortDeferredItem<CustomRarityItem> STAR = OTHERS.register("star", () -> new CustomRarityItem(MASTER));
-    public static final PortDeferredItem<CustomRarityItem> ICON = OTHERS.register("icon", () -> new CustomRarityItem(MASTER));
     public static final PortDeferredItem<BasePoint> BASE_POINT = OTHERS.register("base_point", BasePoint::new);
     public static final PortDeferredItem<BaseCurioItem> EVERLASTING = OTHERS.register("everlasting", () -> BaseCurioItem.builder("everlasting").rarity(ModRarity.MASTER).build());
 
