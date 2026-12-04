@@ -158,7 +158,6 @@ public final class TCItems {
 
 
     public static final DeferredItem<CustomRarityItem> STAR = OTHERS.register("star", () -> new CustomRarityItem(MASTER));
-    public static final DeferredItem<CustomRarityItem> ICON = OTHERS.register("icon", () -> new CustomRarityItem(MASTER));
     public static final DeferredItem<BasePoint> BASE_POINT = OTHERS.register("base_point", BasePoint::new);
     public static final DeferredItem<BaseCurioItem> EVERLASTING = OTHERS.register("everlasting", () -> BaseCurioItem.builder("everlasting").rarity(ModRarity.MASTER).build());
 

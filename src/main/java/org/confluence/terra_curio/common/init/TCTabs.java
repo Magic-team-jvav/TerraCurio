@@ -18,7 +18,7 @@ public final class TCTabs {
     public static final DeferredRegister<CreativeModeTab> TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, TerraCurio.MODID);
 
     public static final DeferredHolder<CreativeModeTab, CreativeModeTab> ACCESSORIES = TABS.register("accessories",
-            () -> CreativeModeTab.builder().icon(() -> TCItems.ICON.get().getDefaultInstance())
+            () -> CreativeModeTab.builder().icon(() -> TCItems.TERRASPARK_BOOTS.get().getDefaultInstance())
                     .title(Component.translatable("creativetab.terra_curio"))
                     .displayItems((parameters, output) -> {
                         output = new WipNotDisplayOutput(output);
