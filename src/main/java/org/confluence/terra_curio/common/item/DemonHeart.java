@@ -38,7 +38,7 @@ public class DemonHeart extends Item {
         if (player instanceof ServerPlayer serverPlayer) {
             CuriosApi.getCuriosInventory(player).ifPresent(iCuriosItemHandler -> {
                 ICurioStacksHandler iCurioStacksHandler = iCuriosItemHandler.getCurios().get(TerraCurio.CURIO_SLOT);
-                if (iCurioStacksHandler != null && iCurioStacksHandler.getSlots() < TCCommonConfigs.MAX_ACCESSORIES.get()) {
+                if (iCurioStacksHandler != null && iCurioStacksHandler.getSlots() < TCCommonConfigs.getMaxAccessories()) {
                     itemStack.shrink(1);
                     Map<UUID, AttributeModifier> modifiers = iCurioStacksHandler.getModifiers();
                     double before = modifiers.containsKey(ID) ? modifiers.get(ID).getAmount() : 0.0;
@@ -59,7 +59,7 @@ public class DemonHeart extends Item {
                 ICurioStacksHandler iCurioStacksHandler = iCuriosItemHandler.getCurios().get(TerraCurio.CURIO_SLOT);
                 tooltipComponents.add(Component.translatable(
                         "tooltip.item.terra_curio.demon_heart.1",
-                        TCCommonConfigs.MAX_ACCESSORIES.get() - iCurioStacksHandler.getSlots()
+                        TCCommonConfigs.getMaxAccessories() - iCurioStacksHandler.getSlots()
                 ).withStyle(ChatFormatting.GRAY));
             });
         }

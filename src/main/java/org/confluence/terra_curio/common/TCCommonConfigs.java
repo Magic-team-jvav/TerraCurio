@@ -1,7 +1,8 @@
 package org.confluence.terra_curio.common;
 
-import it.unimi.dsi.fastutil.objects.Object2IntLinkedOpenHashMap;
-import it.unimi.dsi.fastutil.objects.Object2IntSortedMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntArrayMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntMap;
+import it.unimi.dsi.fastutil.objects.Reference2IntMaps;
 import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
@@ -18,17 +19,40 @@ import java.util.List;
 public final class TCCommonConfigs {
     private static ForgeConfigSpec.ConfigValue<List<? extends String>> RARE_BLOCKS;
     private static ForgeConfigSpec.ConfigValue<List<? extends String>> RARE_CREATURES;
-    public static Object2IntSortedMap<BlockState> rareBlocks = new Object2IntLinkedOpenHashMap<>();
-    public static Object2IntSortedMap<EntityType<?>> rareCreatures = new Object2IntLinkedOpenHashMap<>();
+    private static Reference2IntMap<BlockState> rareBlocks = new Reference2IntArrayMap<>();
+    private static Reference2IntMap<EntityType<?>> rareCreatures = new Reference2IntArrayMap<>();
 
     public static ForgeConfigSpec.BooleanValue RANDOM_ATTACK_DAMAGE;
     public static ForgeConfigSpec.DoubleValue RANDOM_ATTACK_DAMAGE_MIN;
     public static ForgeConfigSpec.DoubleValue RANDOM_ATTACK_DAMAGE_MAX;
 
-    public static ForgeConfigSpec.IntValue MAX_ACCESSORIES;
+    private static ForgeConfigSpec.IntValue MAX_ACCESSORIES;
+    private static int maxAccessories = 7;
+
+    public static Reference2IntMap<BlockState> getRareBlocks() {
+        return Reference2IntMaps.unmodifiable(rareBlocks);
+    }
+
+    public static Reference2IntMap<EntityType<?>> getRareCreatures() {
+        return Reference2IntMaps.unmodifiable(rareCreatures);
+    }
+
+    public static int getMaxAccessories() {
+        return maxAccessories;
+    }
+
+    public static void syncFromServer(
+            Reference2IntMap<BlockState> blocks,
+            Reference2IntMap<EntityType<?>> creatures,
+            int max
+    ) {
+        rareBlocks = blocks;
+        rareCreatures = creatures;
+        maxAccessories = max;
+    }
 
     public static void onLoad() {
-        Object2IntSortedMap<BlockState> blockStates = new Object2IntLinkedOpenHashMap<>();
+        Reference2IntMap<BlockState> blockStates = new Reference2IntArrayMap<>();
         RARE_BLOCKS.get().forEach(s -> {
             try {
                 blockStates.put(BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK.asLookup(), s, false).blockState(), blockStates.size());
@@ -38,7 +62,7 @@ public final class TCCommonConfigs {
         });
         rareBlocks = blockStates;
 
-        Object2IntSortedMap<EntityType<?>> entityTypes = new Object2IntLinkedOpenHashMap<>();
+        Reference2IntMap<EntityType<?>> entityTypes = new Reference2IntArrayMap<>();
         RARE_CREATURES.get().forEach(s -> {
             ResourceLocation id = ResourceLocation.parse(s);
             ForgeRegistries.ENTITY_TYPES.getHolder(id).ifPresentOrElse(
@@ -47,11 +71,13 @@ public final class TCCommonConfigs {
             );
         });
         rareCreatures = entityTypes;
+
+        maxAccessories = MAX_ACCESSORIES.get();
     }
 
     public static void register(FMLJavaModLoadingContext context) {
-        ForgeConfigSpec.Builder BUILDER = new ForgeConfigSpec.Builder();
-        RARE_BLOCKS = BUILDER.comment(
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        RARE_BLOCKS = builder.comment(
                 "In order for the block to be found by the Metal Detector",
                 "You need to fill the list with string like 'modid:block[state1=true]' or 'modid:block'",
                 "The higher the block in the list, the higher the value"
@@ -115,7 +141,7 @@ public final class TCCommonConfigs {
                 "minecraft:copper_ore",
                 "minecraft:deepslate_copper_ore"
         ), o -> true);
-        RARE_CREATURES = BUILDER.comment(
+        RARE_CREATURES = builder.comment(
                 "In order for the creature to be found by the Life Form Analyzer",
                 "You need to fill the list with string like 'modid:entity'",
                 "The higher the creature in the list, the higher the value"
@@ -141,10 +167,10 @@ public final class TCCommonConfigs {
                 "minecraft:mooshroom",
                 "minecraft:panda"
         ), o -> true);
-        RANDOM_ATTACK_DAMAGE = BUILDER.push("Random Attack Damage").define("enable", false);
-        RANDOM_ATTACK_DAMAGE_MIN = BUILDER.defineInRange("min", 0.8, 0.0, 1.0);
-        RANDOM_ATTACK_DAMAGE_MAX = BUILDER.defineInRange("max", 1.2, 1.0, 2.0);
-        MAX_ACCESSORIES = BUILDER.pop().defineInRange("Max Accessory Amount", 7, 6, 100);
-        context.registerConfig(ModConfig.Type.COMMON, BUILDER.build());
+        RANDOM_ATTACK_DAMAGE = builder.push("Random Attack Damage").define("enable", false);
+        RANDOM_ATTACK_DAMAGE_MIN = builder.defineInRange("min", 0.8, 0.0, 1.0);
+        RANDOM_ATTACK_DAMAGE_MAX = builder.defineInRange("max", 1.2, 1.0, 2.0);
+        MAX_ACCESSORIES = builder.pop().defineInRange("Max Accessory Amount", 7, 6, 100);
+        context.registerConfig(ModConfig.Type.COMMON, builder.build());
     }
 }

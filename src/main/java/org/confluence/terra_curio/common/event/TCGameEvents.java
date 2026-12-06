@@ -40,6 +40,7 @@ import org.confluence.terra_curio.mixin.accessor.ItemEntityAccessor;
 import org.confluence.terra_curio.network.s2c.EntityKilledPacketS2C;
 import org.confluence.terra_curio.network.s2c.InfoCurioCheckPacketS2C;
 import org.confluence.terra_curio.network.s2c.SetItemEntityPickupDelayPacketS2C;
+import org.confluence.terra_curio.network.s2c.TCCommonConfigSyncPacketS2C;
 import org.confluence.terra_curio.util.TCUtils;
 import org.mesdag.portlib.event.PortEventHandler;
 import org.mesdag.portlib.event.PortEventPriority;
@@ -170,9 +171,10 @@ public final class TCGameEvents {
     private static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
         Player player = event.getEntity();
         AccessoriesAttachment.of(player).flushAbility(player);
-        ServerPlayer serverPlayer = (ServerPlayer) player;
-        TCUtils.resetClientPacket(serverPlayer);
-        InfoCurioCheckPacketS2C.sendToClient(serverPlayer, serverPlayer.getInventory());
+        ServerPlayer sp = (ServerPlayer) player;
+        TCUtils.resetClientPacket(sp);
+        InfoCurioCheckPacketS2C.sendToClient(sp, sp.getInventory());
+        TCCommonConfigSyncPacketS2C.sync(sp);
     }
 
     private static void playerLogout(PlayerEvent.PlayerLoggedOutEvent event) {

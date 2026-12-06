@@ -51,6 +51,7 @@ public final class TCModEvents {
                 .registerInGameS2C(PlayerJumpTriggeredPacketS2C.class, PlayerJumpTriggeredPacketS2C.ID, PlayerJumpTriggeredPacketS2C.STREAM_CODEC)
                 .registerInGameS2C(FluidWalkUpdatePacketS2C.class, FluidWalkUpdatePacketS2C.ID, FluidWalkUpdatePacketS2C.STREAM_CODEC)
                 .registerInGameS2C(RemoveCurioParticleEmitterPacketS2C.class, RemoveCurioParticleEmitterPacketS2C.ID, RemoveCurioParticleEmitterPacketS2C.STREAM_CODEC)
+                .registerInGameS2C(TCCommonConfigSyncPacketS2C.class, TCCommonConfigSyncPacketS2C.ID, TCCommonConfigSyncPacketS2C.STREAM_CODEC, TCCommonConfigSyncPacketS2C::handle)
 
                 .registerInGameBidirectional(InfoDisablePacket.class, InfoDisablePacket.ID, InfoDisablePacket.STREAM_CODEC);
     }
