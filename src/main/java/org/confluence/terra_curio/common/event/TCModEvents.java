@@ -8,7 +8,7 @@ import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
 import net.neoforged.neoforge.common.NeoForgeMod;
 import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 import org.confluence.terra_curio.TerraCurio;
-import org.confluence.terra_curio.common.init.TCCommonConfigs;
+import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.network.InfoDisablePacket;
 import org.confluence.terra_curio.network.c2s.*;
 import org.confluence.terra_curio.network.s2c.*;
@@ -59,6 +59,7 @@ public final class TCModEvents {
                 .playToClient(FluidWalkUpdatePacketS2C.TYPE, FluidWalkUpdatePacketS2C.STREAM_CODEC, FluidWalkUpdatePacketS2C::handle)
                 .playToClient(RemoveCurioParticleEmitterPacketS2C.TYPE, RemoveCurioParticleEmitterPacketS2C.STREAM_CODEC, RemoveCurioParticleEmitterPacketS2C::handle)
                 .playToClient(FlushRenderLayerPacketS2C.TYPE, FlushRenderLayerPacketS2C.STREAM_CODEC, FlushRenderLayerPacketS2C::handle)
+                .playToClient(TCCommonConfigSyncPacketS2C.TYPE, TCCommonConfigSyncPacketS2C.STREAM_CODEC, TCCommonConfigSyncPacketS2C::handle)
 
                 .playBidirectional(InfoDisablePacket.TYPE, InfoDisablePacket.STREAM_CODEC, InfoDisablePacket::handle);
     }

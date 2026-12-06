@@ -16,8 +16,9 @@ import net.minecraft.world.phys.AABB;
 import net.neoforged.neoforge.common.Tags;
 import org.confluence.lib.client.DPSMeter;
 import org.confluence.lib.util.LibUtils;
+import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.client.TCKeyBindings;
-import org.confluence.terra_curio.common.init.TCCommonConfigs;
+import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.network.s2c.InfoCurioCheckPacketS2C;
 import org.jetbrains.annotations.Nullable;
 
@@ -219,8 +220,8 @@ public final class InformationHandler {
 
     private static Component getCompassInfo(Player player) {
         double y = player.getY();
-        TCCommonConfigs.CoordElement level = new TCCommonConfigs.CoordElement(-64.0, null, "info.terra_curio.depth_meter.unknown", 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 2, 2, 2);
-        for (TCCommonConfigs.CoordElement coordElement : TCCommonConfigs.coordValues) {
+        TCClientConfigs.CoordElement level = new TCClientConfigs.CoordElement(-64.0, null, "info.terra_curio.depth_meter.unknown", 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 2, 2, 2);
+        for (TCClientConfigs.CoordElement coordElement : TCClientConfigs.coordValues) {
             if (y < coordElement.key() && coordElement.restriction().matcher(player.level().dimension().location().toString()).matches()) {
                 level = coordElement;
                 break;
@@ -238,8 +239,8 @@ public final class InformationHandler {
 
     private static Component getDepthMeterInfo(Player player) {
         double y = player.getY();
-        TCCommonConfigs.CoordElement level = new TCCommonConfigs.CoordElement(-64.0, null, "info.terra_curio.depth_meter.unknown", 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 2, 2, 2);
-        for (TCCommonConfigs.CoordElement coordElement : TCCommonConfigs.coordValues) {
+        TCClientConfigs.CoordElement level = new TCClientConfigs.CoordElement(-64.0, null, "info.terra_curio.depth_meter.unknown", 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 2, 2, 2);
+        for (TCClientConfigs.CoordElement coordElement : TCClientConfigs.coordValues) {
             if (y < coordElement.key() && coordElement.restriction().matcher(player.level().dimension().location().toString()).matches()) {
                 level = coordElement;
                 break;
@@ -288,7 +289,7 @@ public final class InformationHandler {
     private static Component wrapHour(long dayTime) {
         long hour = (dayTime % 24000) / 1000 + 6;
         if (hour > 23) hour -= 24;
-        if (TCCommonConfigs.USE_12H_TIME.get()) {
+        if (TCClientConfigs.USE_12H_TIME.get()) {
             if (hour > 11) {
                 return Component.translatable("info.terra_curio.time.pm", format(hour - 12), "00");
             } else {
@@ -304,7 +305,7 @@ public final class InformationHandler {
         long hour = dayTime / 1000 + 6;
         if (hour > 23) hour -= 24;
         String half = dayTime % 1000 > 499 ? "30" : "00";
-        if (TCCommonConfigs.USE_12H_TIME.get()) {
+        if (TCClientConfigs.USE_12H_TIME.get()) {
             if (hour > 11) {
                 return Component.translatable("info.terra_curio.time.pm", format(hour - 12), half);
             } else {
@@ -320,7 +321,7 @@ public final class InformationHandler {
         long hour = dayTime / 1000 + 6;
         if (hour > 23) hour -= 24;
         long minute = (long) ((dayTime % 1000) * 0.06F);
-        if (TCCommonConfigs.USE_12H_TIME.get()) {
+        if (TCClientConfigs.USE_12H_TIME.get()) {
             if (hour > 11) {
                 return Component.translatable("info.terra_curio.time.pm", format(hour - 12), format(minute));
             } else {

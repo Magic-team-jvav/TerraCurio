@@ -29,9 +29,9 @@ import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 import org.confluence.lib.common.LibTags;
 import org.confluence.terra_curio.TerraCurio;
 import org.confluence.terra_curio.client.handler.TCClientPacketHandler;
+import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.common.attachment.AccessoriesAttachment;
 import org.confluence.terra_curio.common.attachment.AccessoriesValueCommand;
-import org.confluence.terra_curio.common.init.TCCommonConfigs;
 import org.confluence.terra_curio.common.init.TCItems;
 import org.confluence.terra_curio.common.init.TCTags;
 import org.confluence.terra_curio.common.init.TCTriggers;
@@ -42,6 +42,7 @@ import org.confluence.terra_curio.mixin.accessor.ItemEntityAccessor;
 import org.confluence.terra_curio.network.s2c.EntityKilledPacketS2C;
 import org.confluence.terra_curio.network.s2c.InfoCurioCheckPacketS2C;
 import org.confluence.terra_curio.network.s2c.SetItemEntityPickupDelayPacketS2C;
+import org.confluence.terra_curio.network.s2c.TCCommonConfigSyncPacketS2C;
 import org.confluence.terra_curio.util.TCUtils;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
@@ -166,6 +167,7 @@ public final class TCGameEvents {
         AccessoriesAttachment.of(player).flushAbility(player);
         TCUtils.resetClientPacket(player);
         InfoCurioCheckPacketS2C.sendToClient(player, player.getInventory());
+        TCCommonConfigSyncPacketS2C.sync(player);
     }
 
     @SubscribeEvent
