@@ -169,12 +169,11 @@ public final class TCGameEvents {
     }
 
     private static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        Player player = event.getEntity();
+        ServerPlayer player =(ServerPlayer) event.getEntity();
         AccessoriesAttachment.of(player).flushAbility(player);
-        ServerPlayer sp = (ServerPlayer) player;
-        TCUtils.resetClientPacket(sp);
-        InfoCurioCheckPacketS2C.sendToClient(sp, sp.getInventory());
-        TCCommonConfigSyncPacketS2C.sync(sp);
+        TCUtils.resetClientPacket(player);
+        InfoCurioCheckPacketS2C.sendToClient(player, player.getInventory());
+        TCCommonConfigSyncPacketS2C.sync(player);
     }
 
     private static void playerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
