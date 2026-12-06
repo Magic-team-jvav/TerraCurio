@@ -1,14 +1,18 @@
 package org.confluence.terra_curio.common.data.gen;
 
+import net.minecraft.advancements.critereon.DamageSourcePredicate;
+import net.minecraft.advancements.critereon.EntityPredicate;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.loot.LootTableProvider;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.predicates.DamageSourceCondition;
 import net.minecraft.world.level.storage.loot.predicates.ExplosionCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemKilledByPlayerCondition;
 import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
@@ -967,6 +971,8 @@ public class TCLootTableProvider extends LootTableProvider {
                 .setRolls(ConstantValue.exactly(1f))
                 .add(LootItem.lootTableItem(TCItems.MOON_CHARM.get())
                         .when(LootItemRandomChanceCondition.randomChance(0.1f))
+                        .when(DamageSourceCondition.hasDamageSource(DamageSourcePredicate.Builder.damageType()
+                                .direct(EntityPredicate.Builder.entity().of(EntityType.WOLF))))
                 );
 
         LootTable.Builder table = LootTable.lootTable();
