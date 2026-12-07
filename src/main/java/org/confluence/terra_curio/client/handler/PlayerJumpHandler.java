@@ -1,7 +1,7 @@
 package org.confluence.terra_curio.client.handler;
 
-import it.unimi.dsi.fastutil.objects.ObjectIntMutablePair;
-import it.unimi.dsi.fastutil.objects.ObjectIntPair;
+import it.unimi.dsi.fastutil.objects.ObjectDoubleMutablePair;
+import it.unimi.dsi.fastutil.objects.ObjectDoublePair;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceKey;
@@ -11,10 +11,12 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.phys.Vec3;
 import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.common.NeoForge;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.confluence.lib.client.handler.GravitationHandler;
 import org.confluence.terra_curio.api.primitive.MayFlyAbilityValue;
+import org.confluence.terra_curio.api.event.AccessoryMovementModifiersEvent;
 import org.confluence.terra_curio.client.sound.RocketBootsBoostSoundInstance;
 import org.confluence.terra_curio.client.sound.RocketBootsStopSoundInstance;
 import org.confluence.terra_curio.common.init.TCItems;
@@ -57,8 +59,8 @@ public final class PlayerJumpHandler {
     private static float cloudSpeed = 0.0F;
     private static boolean cloudFinished = false;
 
-    private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = Map.of();
-    private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = Map.of();
+    private static Map<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = Map.of();
+    private static Map<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = Map.of();
     /// 本次按键是否已经启动过"火箭靴及其它无滑翔能力的飞行饰品"。
     /// 这类饰品只能由一次按键启动，启动后按住持续生效；不能在离地瞬间自动接管。
     private static boolean otherFlightEngaged = false;
@@ -73,6 +75,15 @@ public final class PlayerJumpHandler {
 
     public static void handle(LocalPlayer localPlayer, boolean jumping) {
         if (StepStoolHandler.onStool()) return;
+        var modifiers = NeoForge.EVENT_BUS.post(new AccessoryMovementModifiersEvent(localPlayer));
+        if (modifiers.isCanceled()) {
+            onFlight = onGlide = otherFlightEngaged = false;
+            currentFlight = null;
+            return;
+        }
+        float extraJump = modifiers.getExtraJumpMultiplier();
+        // 以分数预算消耗飞行时间，增益在空中开始/结束也不会补满燃料或要求重新穿戴饰品。
+        double flightCost = 1 / Math.max(0.001, modifiers.getFlightTimeMultiplier());
 
         if (lastFlight != currentFlight) {
             if (currentFlight == TCItems.ROCKET_BOOTS.getKey()) {
@@ -111,13 +122,13 @@ public final class PlayerJumpHandler {
                     fartFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().fartPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, fartSpeed, PlayerJumpPacketC2S.JUMP_FART);
+                    multiJump(localPlayer, fartSpeed * extraJump, PlayerJumpPacketC2S.JUMP_FART);
                     localPlayer.playSound(TCSoundEvents.FART_SOUND.get());
                     return;
                 } else if (!sandstormFinished && sandstormSpeed > 0.0) {
                     JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
                     if (remainSandstormTicks-- > 0) {
-                        oneTimeJump(localPlayer, sandstormSpeed, PlayerJumpPacketC2S.JUMP_SANDSTORM);
+                        oneTimeJump(localPlayer, sandstormSpeed * extraJump, PlayerJumpPacketC2S.JUMP_SANDSTORM);
                         jumpState.sandstormTicks = 1;
                     } else {
                         // 跳跃次数已用尽：立刻标记完成，否则残留的多段跳会在整段按住期间拦住火箭靴与翅膀
@@ -129,7 +140,7 @@ public final class PlayerJumpHandler {
                 } else if (!blizzardFinished && blizzardSpeed > 0.0) {
                     JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
                     if (remainBlizzardTicks-- > 0) {
-                        oneTimeJump(localPlayer, blizzardSpeed, PlayerJumpPacketC2S.JUMP_BLIZZARD);
+                        oneTimeJump(localPlayer, blizzardSpeed * extraJump, PlayerJumpPacketC2S.JUMP_BLIZZARD);
                         jumpState.blizzardTicks = 1;
                     } else {
                         // 同沙暴瓶：用尽后立刻放行飞行饰品
@@ -142,14 +153,14 @@ public final class PlayerJumpHandler {
                     tsunamiFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().tsunamiPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, tsunamiSpeed, PlayerJumpPacketC2S.JUMP_TSUNAMI);
+                    multiJump(localPlayer, tsunamiSpeed * extraJump, PlayerJumpPacketC2S.JUMP_TSUNAMI);
                     localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
                     return;
                 } else if (!cloudFinished && cloudSpeed > 0.0) {
                     cloudFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().cloudPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, cloudSpeed, PlayerJumpPacketC2S.JUMP_CLOUD);
+                    multiJump(localPlayer, cloudSpeed * extraJump, PlayerJumpPacketC2S.JUMP_CLOUD);
                     localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
                     return;
                 }
@@ -162,16 +173,16 @@ public final class PlayerJumpHandler {
             //    一旦在离地瞬间就自动接管，就会把起跳的上升速度清零——飞毯从"起跳数秒/一定高度后悬浮"
             //    退化成"起跳一小段就悬停"；同时它排在上面会把翅膀整个顶掉，翅膀永远进不了飞行态，
             //    于是动画（NormalWingsGeoModel 依赖 onFlight/onGlide）看起来"丢失"了。
-            for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : otherFlyStacks.entrySet()) {
-                ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
-                int i = pair.rightInt();
-                if ((infiniteFlight || i > 0) && (otherFlightEngaged || freshPress)) {
+            for (Map.Entry<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> entry : otherFlyStacks.entrySet()) {
+                ObjectDoublePair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
+                double i = pair.rightDouble();
+                if ((infiniteFlight || i > 1.0E-7) && (otherFlightEngaged || freshPress)) {
                     float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
                     fly(pair.left().horizontalFlight(), localPlayer, flySpeed);
                     otherFlightEngaged = true;
                     if (!infiniteFlight) currentFlight = entry.getKey();
-                    pair.right(--i);
-                    if (infiniteFlight || i > 0) return;
+                    if (!infiniteFlight) pair.right(i -= flightCost);
+                    if (infiniteFlight || i > 1.0E-7) return;
                 }
             }
             // 燃料耗尽：本次按键不再重启，交给翅膀/滑翔
@@ -179,20 +190,20 @@ public final class PlayerJumpHandler {
             currentFlight = null;
 
             // 3. 翅膀：飞行时间用尽后才会进入滑翔
-            for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : wingsFlyStacks.entrySet()) {
-                ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
-                int i = pair.rightInt();
-                if (infiniteFlight || i > 0) {
+            for (Map.Entry<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> entry : wingsFlyStacks.entrySet()) {
+                ObjectDoublePair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
+                double i = pair.rightDouble();
+                if (infiniteFlight || i > 1.0E-7) {
                     float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
                     boolean horizontal = pair.left().horizontalFlight();
                     onFlight = true;
                     onGlide = false;
                     fly(horizontal && localPlayer.isShiftKeyDown(), localPlayer, flySpeed);
                     if (!infiniteFlight) currentFlight = entry.getKey();
-                    if (!horizontal || localPlayer.level().getGameTime() % 2 == 0) {
-                        pair.right(--i);
+                    if (!infiniteFlight && (!horizontal || localPlayer.level().getGameTime() % 2 == 0)) {
+                        pair.right(i -= flightCost);
                     }
-                    if (infiniteFlight || i > 0) return;
+                    if (infiniteFlight || i > 1.0E-7) return;
                 } else if (!localPlayer.getAbilities().flying && localPlayer.getDeltaMovement().y < -0.15) {
                     onFlight = false;
                     onGlide = true;
@@ -351,15 +362,15 @@ public final class PlayerJumpHandler {
     }
 
     public static void handleFlyPacket(Map<ResourceKey<Item>, MayFlyAbilityValue.FlyStack> map) {
-        Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wings = new LinkedHashMap<>();
-        Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> other = new LinkedHashMap<>();
+        Map<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> wings = new LinkedHashMap<>();
+        Map<ResourceKey<Item>, ObjectDoublePair<MayFlyAbilityValue.FlyStack>> other = new LinkedHashMap<>();
         MutableBoolean b2 = new MutableBoolean();
         MutableFloat f1 = new MutableFloat();
         map.entrySet().stream()
                 .sorted(Comparator.comparingInt(entry -> entry.getValue().older()))
                 .forEachOrdered(entry -> {
                     MayFlyAbilityValue.FlyStack value = entry.getValue();
-                    ObjectIntMutablePair<MayFlyAbilityValue.FlyStack> pair = new ObjectIntMutablePair<>(value, value.flyTicks());
+                    ObjectDoubleMutablePair<MayFlyAbilityValue.FlyStack> pair = new ObjectDoubleMutablePair<>(value, value.flyTicks());
                     if (value.couldGlide()) {
                         wings.put(entry.getKey(), pair);
                     } else {
