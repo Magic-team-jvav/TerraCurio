@@ -10,9 +10,6 @@ import org.confluence.lib.network.IPacketC2S;
 import org.confluence.terra_curio.TerraCurio;
 import org.confluence.terra_curio.common.item.curio.combat.RamRune;
 import org.confluence.terra_curio.network.s2c.PlayerJumpTriggeredPacketS2C;
-import org.confluence.terra_curio.api.event.AccessoryMovementModifiersEvent;
-import org.confluence.terra_curio.api.event.AccessoryJumpEvent;
-import net.neoforged.neoforge.common.NeoForge;
 
 public record PlayerJumpPacketC2S(byte jumpState, float motionY, byte jumpType) implements IPacketC2S {
     public static final byte JUMP_BY_SELF = 1;
@@ -41,7 +38,6 @@ public record PlayerJumpPacketC2S(byte jumpState, float motionY, byte jumpType) 
 
     @Override
     public void work(ServerPlayer player) {
-        if (NeoForge.EVENT_BUS.post(new AccessoryMovementModifiersEvent(player)).isCanceled()) return;
         player.hasImpulse = true;
         if ((jumpState & JUMP_BY_SELF) != 0) {
             player.awardStat(Stats.JUMP);
@@ -53,9 +49,6 @@ public record PlayerJumpPacketC2S(byte jumpState, float motionY, byte jumpType) 
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, motionY, motion.z);
         RamRune.cancelOnJump(player, motionY);
-        if ((jumpState & JUMP_BY_SELF) != 0) {
-            NeoForge.EVENT_BUS.post(new AccessoryJumpEvent(player));
-        }
         if (jumpType != JUMP_NONE) {
             PlayerJumpTriggeredPacketS2C.sendToTrackingPlayers(player, jumpType);
         }
