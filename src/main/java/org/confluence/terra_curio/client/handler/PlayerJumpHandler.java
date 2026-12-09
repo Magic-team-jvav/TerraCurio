@@ -1,7 +1,6 @@
 package org.confluence.terra_curio.client.handler;
 
-import it.unimi.dsi.fastutil.objects.ObjectIntMutablePair;
-import it.unimi.dsi.fastutil.objects.ObjectIntPair;
+import it.unimi.dsi.fastutil.objects.*;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceKey;
@@ -32,8 +31,6 @@ import org.confluence.terra_curio.util.JumpParticleState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.Map;
 
 import static org.confluence.terra_curio.network.c2s.PlayerJumpPacketC2S.*;
@@ -60,9 +57,9 @@ public final class PlayerJumpHandler {
     private static float cloudSpeed = 0.0F;
     private static boolean cloudFinished = false;
 
-    private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = Map.of();
-    private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = Map.of();
-    private static final Map<ResourceKey<Item>, Integer> flightCapacityOverrides = new HashMap<>();
+    private static final Reference2ObjectMap<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = new Reference2ObjectOpenHashMap<>();
+    private static final Reference2ObjectMap<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = new Reference2ObjectOpenHashMap<>();
+    private static final Reference2IntMap<ResourceKey<Item>> flightCapacityOverrides = new Reference2IntOpenHashMap<>();
     /// 本次按键是否已经启动过"火箭靴及其它无滑翔能力的飞行饰品"。
     /// 这类饰品只能由一次按键启动，启动后按住持续生效；不能在离地瞬间自动接管。
     private static boolean otherFlightEngaged = false;
@@ -357,8 +354,8 @@ public final class PlayerJumpHandler {
     }
 
     public static void handleFlyPacket(Map<ResourceKey<Item>, MayFlyAbilityValue.FlyStack> map) {
-        Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wings = new LinkedHashMap<>();
-        Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> other = new LinkedHashMap<>();
+        wingsFlyStacks.clear();
+        otherFlyStacks.clear();
         MutableBoolean b2 = new MutableBoolean();
         MutableFloat f1 = new MutableFloat();
         map.entrySet().stream()
@@ -367,16 +364,14 @@ public final class PlayerJumpHandler {
                     MayFlyAbilityValue.FlyStack value = entry.getValue();
                     ObjectIntMutablePair<MayFlyAbilityValue.FlyStack> pair = new ObjectIntMutablePair<>(value, value.flyTicks());
                     if (value.couldGlide()) {
-                        wings.put(entry.getKey(), pair);
+                        wingsFlyStacks.put(entry.getKey(), pair);
                     } else {
-                        other.put(entry.getKey(), pair);
+                        otherFlyStacks.put(entry.getKey(), pair);
                     }
                     if (b2.isFalse() && value.horizontalFlight()) b2.setTrue();
                     f1.setValue(Math.max(value.flySpeed(), f1.floatValue()));
                 });
         flightCapacityOverrides.clear();
-        wingsFlyStacks = wings;
-        otherFlyStacks = other;
         horizontalFlight = b2.isTrue();
         infiniteFlightSpeed = f1.floatValue();
     }
@@ -429,12 +424,11 @@ public final class PlayerJumpHandler {
                 // 调整容量时保留已消耗的飞行时间，避免切换倍率补回已用时间。
                 pair.right(Math.clamp((long) pair.rightInt() + capacity - previousCapacity, Integer.MIN_VALUE, Integer.MAX_VALUE));
                 if (capacity == baseTicks) {
-                    flightCapacityOverrides.remove(item);
+                    flightCapacityOverrides.removeInt(item);
                 } else {
                     flightCapacityOverrides.put(item, capacity);
                 }
             }
         });
     }
-
 }
