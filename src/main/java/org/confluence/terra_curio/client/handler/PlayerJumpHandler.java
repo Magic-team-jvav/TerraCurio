@@ -14,6 +14,8 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.apache.commons.lang3.mutable.MutableBoolean;
 import org.apache.commons.lang3.mutable.MutableFloat;
 import org.confluence.lib.client.handler.GravitationHandler;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers.ExtraJumpType;
 import org.confluence.terra_curio.api.primitive.MayFlyAbilityValue;
 import org.confluence.terra_curio.client.sound.RocketBootsBoostSoundInstance;
 import org.confluence.terra_curio.client.sound.RocketBootsStopSoundInstance;
@@ -30,6 +32,7 @@ import org.confluence.terra_curio.util.JumpParticleState;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -59,6 +62,7 @@ public final class PlayerJumpHandler {
 
     private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> wingsFlyStacks = Map.of();
     private static Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> otherFlyStacks = Map.of();
+    private static final Map<ResourceKey<Item>, Integer> flightCapacityOverrides = new HashMap<>();
     /// 本次按键是否已经启动过"火箭靴及其它无滑翔能力的飞行饰品"。
     /// 这类饰品只能由一次按键启动，启动后按住持续生效；不能在离地瞬间自动接管。
     private static boolean otherFlightEngaged = false;
@@ -111,13 +115,13 @@ public final class PlayerJumpHandler {
                     fartFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().fartPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, fartSpeed, PlayerJumpPacketC2S.JUMP_FART);
+                    multiJump(localPlayer, modifiedJumpStrength(localPlayer, ExtraJumpType.FART, fartSpeed), PlayerJumpPacketC2S.JUMP_FART);
                     localPlayer.playSound(TCSoundEvents.FART_SOUND.get());
                     return;
                 } else if (!sandstormFinished && sandstormSpeed > 0.0) {
                     JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
                     if (remainSandstormTicks-- > 0) {
-                        oneTimeJump(localPlayer, sandstormSpeed, PlayerJumpPacketC2S.JUMP_SANDSTORM);
+                        oneTimeJump(localPlayer, modifiedJumpStrength(localPlayer, ExtraJumpType.SANDSTORM, sandstormSpeed), PlayerJumpPacketC2S.JUMP_SANDSTORM);
                         jumpState.sandstormTicks = 1;
                     } else {
                         // 跳跃次数已用尽：立刻标记完成，否则残留的多段跳会在整段按住期间拦住火箭靴与翅膀
@@ -129,7 +133,7 @@ public final class PlayerJumpHandler {
                 } else if (!blizzardFinished && blizzardSpeed > 0.0) {
                     JumpParticleState jumpState = ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState();
                     if (remainBlizzardTicks-- > 0) {
-                        oneTimeJump(localPlayer, blizzardSpeed, PlayerJumpPacketC2S.JUMP_BLIZZARD);
+                        oneTimeJump(localPlayer, modifiedJumpStrength(localPlayer, ExtraJumpType.BLIZZARD, blizzardSpeed), PlayerJumpPacketC2S.JUMP_BLIZZARD);
                         jumpState.blizzardTicks = 1;
                     } else {
                         // 同沙暴瓶：用尽后立刻放行飞行饰品
@@ -142,14 +146,14 @@ public final class PlayerJumpHandler {
                     tsunamiFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().tsunamiPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, tsunamiSpeed, PlayerJumpPacketC2S.JUMP_TSUNAMI);
+                    multiJump(localPlayer, modifiedJumpStrength(localPlayer, ExtraJumpType.TSUNAMI, tsunamiSpeed), PlayerJumpPacketC2S.JUMP_TSUNAMI);
                     localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
                     return;
                 } else if (!cloudFinished && cloudSpeed > 0.0) {
                     cloudFinished = true;
                     ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().cloudPending = true;
                     jumpKeyDown = true;
-                    multiJump(localPlayer, cloudSpeed, PlayerJumpPacketC2S.JUMP_CLOUD);
+                    multiJump(localPlayer, modifiedJumpStrength(localPlayer, ExtraJumpType.CLOUD, cloudSpeed), PlayerJumpPacketC2S.JUMP_CLOUD);
                     localPlayer.playSound(TCSoundEvents.DOUBLE_JUMP.get());
                     return;
                 }
@@ -162,6 +166,8 @@ public final class PlayerJumpHandler {
             //    一旦在离地瞬间就自动接管，就会把起跳的上升速度清零——飞毯从"起跳数秒/一定高度后悬浮"
             //    退化成"起跳一小段就悬停"；同时它排在上面会把翅膀整个顶掉，翅膀永远进不了飞行态，
             //    于是动画（NormalWingsGeoModel 依赖 onFlight/onGlide）看起来"丢失"了。
+            updateFlightCapacity(localPlayer, otherFlyStacks);
+            updateFlightCapacity(localPlayer, wingsFlyStacks);
             for (Map.Entry<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> entry : otherFlyStacks.entrySet()) {
                 ObjectIntPair<MayFlyAbilityValue.FlyStack> pair = entry.getValue();
                 int i = pair.rightInt();
@@ -368,6 +374,7 @@ public final class PlayerJumpHandler {
                     if (b2.isFalse() && value.horizontalFlight()) b2.setTrue();
                     f1.setValue(Math.max(value.flySpeed(), f1.floatValue()));
                 });
+        flightCapacityOverrides.clear();
         wingsFlyStacks = wings;
         otherFlyStacks = other;
         horizontalFlight = b2.isTrue();
@@ -384,6 +391,7 @@ public final class PlayerJumpHandler {
     }
 
     private static void setupRemainFlyTicks() {
+        flightCapacityOverrides.clear();
         wingsFlyStacks.values().forEach(pair -> pair.right(pair.left().flyTicks()));
         otherFlyStacks.values().forEach(pair -> pair.right(pair.left().flyTicks()));
     }
@@ -407,4 +415,26 @@ public final class PlayerJumpHandler {
     public static boolean isInfiniteFlight() {
         return infiniteFlight;
     }
+
+    private static float modifiedJumpStrength(LocalPlayer player, ExtraJumpType jumpType, float strength) {
+        return (float) Math.min(Float.MAX_VALUE, strength * AccessoryMovementModifiers.getExtraJumpStrengthMultiplier(player, jumpType));
+    }
+
+    private static void updateFlightCapacity(LocalPlayer player, Map<ResourceKey<Item>, ObjectIntPair<MayFlyAbilityValue.FlyStack>> stacks) {
+        stacks.forEach((item, pair) -> {
+            int baseTicks = pair.left().flyTicks();
+            int capacity = (int) Math.clamp(Math.round(baseTicks * AccessoryMovementModifiers.getFlightDurationMultiplier(player, item)), 0L, Integer.MAX_VALUE);
+            int previousCapacity = flightCapacityOverrides.getOrDefault(item, baseTicks);
+            if (capacity != previousCapacity) {
+                // 调整容量时保留已消耗的飞行时间，避免切换倍率补回已用时间。
+                pair.right(Math.clamp((long) pair.rightInt() + capacity - previousCapacity, Integer.MIN_VALUE, Integer.MAX_VALUE));
+                if (capacity == baseTicks) {
+                    flightCapacityOverrides.remove(item);
+                } else {
+                    flightCapacityOverrides.put(item, capacity);
+                }
+            }
+        });
+    }
+
 }
