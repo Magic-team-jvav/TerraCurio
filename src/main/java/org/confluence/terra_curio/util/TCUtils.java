@@ -270,7 +270,7 @@ public final class TCUtils {
     }
 
     public static void applyFluidWalk(Player player) {
-        if (player.getEyeInFluidType() == ForgeMod.EMPTY_TYPE.get()) {
+        if (!player.getAbilities().flying && player.getEyeInFluidType() == ForgeMod.EMPTY_TYPE.get()) {
             BlockPos pos = player.blockPosition();
             Level level = player.level();
             FluidState fluidState;
