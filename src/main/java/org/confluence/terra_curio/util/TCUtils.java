@@ -45,7 +45,10 @@ import org.confluence.terra_curio.common.attachment.AccessoriesAttachment;
 import org.confluence.terra_curio.common.component.PrimitiveValueComponent;
 import org.confluence.terra_curio.common.entity.BeeProjectile;
 import org.confluence.terra_curio.common.entity.StarCloakEntity;
-import org.confluence.terra_curio.common.init.*;
+import org.confluence.terra_curio.common.init.TCDataComponentTypes;
+import org.confluence.terra_curio.common.init.TCDataMaps;
+import org.confluence.terra_curio.common.init.TCItems;
+import org.confluence.terra_curio.common.init.TCTags;
 import org.confluence.terra_curio.mixed.ITCEntity;
 import org.confluence.terra_curio.mixed.ITCLivingEntity;
 import org.confluence.terra_curio.network.InfoDisablePacket;
@@ -259,7 +262,7 @@ public final class TCUtils {
     }
 
     public static void applyFluidWalk(Player player) {
-        if (player.getEyeInFluidType() == NeoForgeMod.EMPTY_TYPE.value()) {
+        if (!player.getAbilities().flying && player.getEyeInFluidType() == NeoForgeMod.EMPTY_TYPE.value()) {
             BlockPos pos = player.blockPosition();
             Level level = player.level();
             FluidState fluidState;
