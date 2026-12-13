@@ -290,6 +290,9 @@ public final class TCItems {
             WATER_WALKING_BOOTS = registerCurio("water_walking_boots", builder -> builder.rarity(LIGHT_RED).particle(TerraCurio.asResource("water_ripple"), ParticleTriggers.WATER_WALKING, ParticlePlacements.FEET)), // 水上漂靴
             OBSIDIAN_WATER_WALKING_BOOTS = registerCurio("obsidian_water_walking_boots", builder -> builder.infos(0).rarity(LIGHT_RED).tooltips(1).particle(TerraCurio.asResource("lava_fizz"), ParticleTriggers.IN_LAVA).particle(TerraCurio.asResource("water_ripple"), ParticleTriggers.WATER_WALKING, ParticlePlacements.FEET)), // 黑曜石水上漂靴
             LAVA_WADERS = registerCurio("lava_waders", builder -> builder.rarity(LIME).tooltips(1).infos(0).particle(TerraCurio.asResource("lava_fizz"), ParticleTriggers.IN_LAVA).particle(TerraCurio.asResource("water_ripple"), ParticleTriggers.WATER_WALKING, ParticlePlacements.FEET)), // 熔岩靴
+            FLAME_WAKER_BOOTS = registerCurio("flame_waker_boots", builder -> builder.rarity(ORANGE).tooltips(1).particle(TerraCurio.asResource("magma_ember"), ParticleTriggers.RUNNING)), // 烈焰靴：纯外观，行走时留下火焰拖尾
+            HELLFIRE_TREADS = registerDirectly("hellfire_treads", name -> new BaseSpeedBoots(1, 40, BaseCurioItem.builder(name).rarity(ORANGE).infos(0).tooltips(2).stepHeight()
+                    .particle(TerraCurio.asResource("magma_ember"), ParticleTriggers.RUNNING))), // 狱炎战靴：幽灵靴 + 熔岩靴 + 火焰拖尾
             TERRASPARK_BOOTS = registerDirectly("terraspark_boots", name -> new BaseSpeedBoots(1, 40, BaseCurioItem.builder(name).rarity(LIME).tooltips(3).infos(0).stepHeight().particle(TerraCurio.asResource("terraspark"), ParticleTriggers.RUNNING).particle(TerraCurio.asResource("terraspark_flight"), ParticleTriggers.TERRASPARK_FLYING).particle(TerraCurio.asResource("ice_shards"), ParticleTriggers.ON_ICE).particle(TerraCurio.asResource("lava_fizz"), ParticleTriggers.IN_LAVA).particle(TerraCurio.asResource("water_ripple"), ParticleTriggers.WATER_WALKING, ParticlePlacements.FEET))), // 泰拉闪耀靴
             CLOUD_IN_A_BOTTLE = registerCurio("cloud_in_a_bottle", builder -> builder.particle(TerraCurio.asResource("cloud"), ParticleTriggers.CLOUD_JUMP)), // 云朵瓶
             BLIZZARD_IN_A_BOTTLE = registerCurio("blizzard_in_a_bottle", builder -> builder.infos(0).particle(TerraCurio.asResource("blizzard"), ParticleTriggers.BLIZZARD_JUMP)), // 暴雪瓶
@@ -343,7 +346,7 @@ public final class TCItems {
             BRAIN_OF_CONFUSION = registerCurio("brain_of_confusion", builder -> builder.rarity(EXPERT).tooltips(2)), // 混乱之脑
             HIVE_PACK = registerCurio("hive_pack", builder -> builder.rarity(EXPERT)), // 蜂巢背包
             BONE_GLOVE = registerCurio("bone_glove", builder -> builder.rarity(EXPERT)), // 骨头手套
-    /* 骸骨头盔 */
+            BONE_HELM = registerCurio("bone_helm", builder -> builder.rarity(EXPERT).tooltips(1)), // 骸骨头盔
     /* 挥发明胶 */
     /* 孢子囊 */
     SHINY_STONE = registerDirectly("shiny_stone", name -> new ShinnyStone(BaseCurioItem.builder(name).rarity(EXPERT))), // 闪亮石

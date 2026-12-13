@@ -835,6 +835,39 @@ public class TCLanguageProvider extends LanguageProvider {
         onlyTooltip(TCItems.SWEETHEART_NECKLACE, "甜心项链", "When damaged, the bee is released and the user is immersed in honey and increases movement speed.", "受到伤害后释放蜜蜂并将使用者浸入蜂蜜中、并提高移动速度。");
         tooltipAndInfo(TCItems.TABI, "分趾厚底袜", "Allows the ability to dash while double tap a direction", "双击一个方向可猛冲", "It can be found in Chests in the Nether Bridge.", "它可以在下界要塞的宝箱中找到。");
         tooltipAndInfo(TCItems.TALLY_COUNTER, "杀怪计数器", "Displays how many monsters have been killed", "显示怪物击杀数量", "The Tally Counter a Chance to be dropped from Creeper.", "它有几率从苦力怕身上掉落。");
+        // 烈焰靴与狱炎战靴的说明取自泰拉瑞亚原文
+        onlyTooltips(TCItems.FLAME_WAKER_BOOTS, "烈焰靴",
+                new String[]{
+                        "Leaves a trail of flames in your wake",
+                        "'Never get cold feet again'"
+                },
+                new String[]{
+                        "在身后留下一道火焰痕迹",
+                        "“脚再也不冷了”"
+                }
+        );
+        onlyTooltips(TCItems.HELLFIRE_TREADS, "狱炎战靴",
+                new String[]{
+                        "Allows flight",
+                        "The wearer can run super fast",
+                        "Leaves a trail of flames in your wake"
+                },
+                new String[]{
+                        "可飞行",
+                        "穿戴者可飞速奔跑",
+                        "在你身后留下一道火舌痕迹"
+                }
+        );
+        onlyTooltips(TCItems.BONE_HELM, "骸骨头盔",
+                new String[]{
+                        "Summons shadow hands to attack your foes",
+                        "'I've got a headache just looking at it.'"
+                },
+                new String[]{
+                        "召唤暗影之手来攻击敌人",
+                        "“看到它我就头疼。”"
+                }
+        );
         onlyTooltips(TCItems.TERRASPARK_BOOTS, "泰拉闪耀靴",
                 new String[]{
                         "Allows flight, super fast running, and extra mobility on ice",
@@ -971,6 +1004,9 @@ public class TCLanguageProvider extends LanguageProvider {
             add(TCEntities.STAR_CLOAK.get().getDescriptionId(), "星星斗篷");
             add(TCEntities.STEP_STOOL.get().getDescriptionId(), "梯凳");
         }
+        add(TCItems.BONE_HELM.get().getDescriptionId(), "Bone Helm", "骸骨头盔");
+        add(TCItems.FLAME_WAKER_BOOTS.get().getDescriptionId(), "Flame Waker Boots", "烈焰靴");
+        add(TCItems.HELLFIRE_TREADS.get().getDescriptionId(), "Hellfire Treads", "狱炎战靴");
         add(TCBlocks.WORKSHOP.get().getDescriptionId(), "Workshop", "工匠作坊");
         add("tag.item.terra_curio.wings", "Wings", "翅膀");
 
@@ -1001,7 +1037,45 @@ public class TCLanguageProvider extends LanguageProvider {
         add("terra_curio.configuration.shoesSoundVolume", "Shoes Sound Volume", "靴子音效音量");
         add("terra_curio.configuration.autoAttack", "Auto Attack", "自动攻击");
         add("terra_curio.configuration.autoAttack.tooltip", "Auto Attack", "启用近战武器自动挥动");
-    }
+            // === 自动补全的嵌套配置键（NeoForge 配置界面按 push 路径取翻译） ===
+        add("terra_curio.configuration.Functional.autoAttack", "Auto Attack", "自动攻击");
+        add("terra_curio.configuration.Functional.autoAttack.tooltip", "Auto Attack", "启用近战武器自动挥动");
+        add("terra_curio.configuration.Functional.button", "Functional", "功能性");
+        add("terra_curio.configuration.Functional.rightClickDelay", "Right Click Delay Decrease", "右击延迟降低");
+        add("terra_curio.configuration.Functional.rightClickDelay.tooltip", "Configurations for construction accessories", "建筑类配饰的配置");
+        add("terra_curio.configuration.Information HUD.button", "Information HUD", "信息 HUD");
+        add("terra_curio.configuration.Information HUD.coordValues", "Coord Values", "坐标数值");
+        add("terra_curio.configuration.Information HUD.coordValues.tooltip", "Depth meter and compass thresholds", "深度计与罗盘的坐标阈值");
+        add("terra_curio.configuration.Information HUD.displayInfoTooltip", "Display Info Tooltip", "显示绿色信息提示");
+        add("terra_curio.configuration.Information HUD.displayInfoTooltip.tooltip", "Show the green info tooltip", "显示绿色信息提示");
+        add("terra_curio.configuration.Information HUD.isLeft", "Whether it is placed on the left", "是否置于左边");
+        add("terra_curio.configuration.Information HUD.isLeft.tooltip", "Place the HUD on the left side", "把 HUD 放在屏幕左侧");
+        add("terra_curio.configuration.Information HUD.top", "Relative to the top of the screen as a percentage of distance", "相对屏幕顶部距离百分比");
+        add("terra_curio.configuration.Information HUD.top.tooltip", "Vertical anchor as a fraction of the screen height", "以屏幕高度比例表示的纵向锚点");
+        add("terra_curio.configuration.Information HUD.use12htime", "Use 12 Hour Time", "使用 12 小时制");
+        add("terra_curio.configuration.Information HUD.use12htime.tooltip", "Use the 12-hour time format", "使用 12 小时制时间");
+        add("terra_curio.configuration.Max Accessory Amount.tooltip", "Maximum number of equipped accessories", "可佩戴的饰品数量上限");
+        add("terra_curio.configuration.Random Attack Damage.button", "Random Attack Damage", "随机攻击伤害");
+        add("terra_curio.configuration.Random Attack Damage.enable", "Enable", "启用");
+        add("terra_curio.configuration.Random Attack Damage.enable.tooltip", "Enable random attack damage", "启用随机攻击伤害");
+        add("terra_curio.configuration.Random Attack Damage.max", "Max damage multiplier", "最高伤害乘算");
+        add("terra_curio.configuration.Random Attack Damage.max.tooltip", "Maximum damage multiplier", "最高伤害倍率");
+        add("terra_curio.configuration.Random Attack Damage.min", "Min damage multiplier", "最低伤害乘算");
+        add("terra_curio.configuration.Random Attack Damage.min.tooltip", "Minimum damage multiplier", "最低伤害倍率");
+        add("terra_curio.configuration.Speed Shoes.button", "Speed Shoes", "加速靴");
+        add("terra_curio.configuration.Speed Shoes.playSound", "Play sound", "播放音效");
+        add("terra_curio.configuration.Speed Shoes.playSound.tooltip", "Play the boots speed-up sound", "播放靴子的加速音效");
+        add("terra_curio.configuration.Speed Shoes.shoesSoundVolume", "Shoes Sound Volume", "靴子音效音量");
+        add("terra_curio.configuration.Speed Shoes.shoesSoundVolume.tooltip", "Volume of the boots speed-up sound", "靴子加速音效的音量");
+        add("terra_curio.configuration.Speed Shoes.showParticle", "Show Particle", "显示粒子");
+        add("terra_curio.configuration.Speed Shoes.showParticle.tooltip", "Show the boots particle effects", "显示靴子的粒子效果");
+        add("terra_curio.configuration.Speed Shoes.speedUp", "Enable speed up", "启用加速");
+        add("terra_curio.configuration.Speed Shoes.speedUp.tooltip", "Enable the boots speed-up ability", "启用靴子的加速能力");
+        add("terra_curio.configuration.rareBlocks.tooltip", "Blocks tracked by the Metal Detector", "金属探测器追踪的方块");
+        add("terra_curio.configuration.rareCreatures.tooltip", "Creatures tracked by the Lifeform Analyzer", "生命体分析机追踪的生物");
+        add("terra_curio.configuration.shoesExtraStepHeight.tooltip", "When enabled, players can walk over blocks half a meter higher", "开启后玩家可多走上半米高度的方块");
+        // === 自动补全的嵌套配置键结束 ===
+}
 
     private void tooltipsAndInfo(Supplier<? extends Item> item, String zhName, String[] enTooltip, String[] zhTooltip, String enInfo, String zhInfo) {
         String key = item.get().getDescriptionId();

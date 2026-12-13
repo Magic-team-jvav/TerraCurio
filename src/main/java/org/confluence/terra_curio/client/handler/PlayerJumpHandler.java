@@ -63,6 +63,8 @@ public final class PlayerJumpHandler {
     private static boolean otherFlightEngaged = false;
     private static boolean onFlight = false;
     private static boolean horizontalFlight = false;
+    /// 本帧是否正在以横向飞行（悬停）方式移动，飞毯与天界星盘的显示条件用这个。
+    private static boolean hoveringFlight = false;
     private static boolean infiniteFlight = false;
     private static float infiniteFlightSpeed = 0.0F;
 
@@ -72,6 +74,8 @@ public final class PlayerJumpHandler {
 
     public static void handle(LocalPlayer localPlayer, boolean jumping) {
         if (StepStoolHandler.onStool()) return;
+
+        hoveringFlight = false;
 
         if (lastFlight != currentFlight) {
             if (TCItems.ROCKET_BOOTS.getKey().equals(currentFlight)) {
@@ -164,6 +168,7 @@ public final class PlayerJumpHandler {
                 if ((infiniteFlight || i > 0) && (otherFlightEngaged || freshPress)) {
                     float flySpeed = infiniteFlight ? infiniteFlightSpeed : pair.key().flySpeed();
                     fly(pair.left().horizontalFlight(), localPlayer, flySpeed);
+                    if (pair.left().horizontalFlight()) hoveringFlight = true;
                     otherFlightEngaged = true;
                     if (!infiniteFlight) currentFlight = entry.getKey();
                     pair.right(--i);
@@ -398,6 +403,11 @@ public final class PlayerJumpHandler {
 
     public static boolean isOnHorizontalFlight() {
         return onFlight && horizontalFlight;
+    }
+
+    /// 本帧是否正以横向飞行（悬停）方式移动，飞毯用这个状态。
+    public static boolean isHoveringFlight() {
+        return hoveringFlight;
     }
 
     public static boolean isInfiniteFlight() {

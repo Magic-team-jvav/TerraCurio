@@ -50,7 +50,7 @@ public final class TCTabs {
                                 TCItems.HERMES_BOOTS, TCItems.FLURRY_BOOTS, TCItems.SAILFISH_BOOTS, TCItems.DUNERIDER_BOOTS,
                                 TCItems.ROCKET_BOOTS, TCItems.SPECTRE_BOOTS, TCItems.FAIRY_BOOTS, TCItems.LIGHTNING_BOOTS,
                                 TCItems.FROSTSPARK_BOOTS, TCItems.WATER_WALKING_BOOTS, TCItems.OBSIDIAN_WATER_WALKING_BOOTS,
-                                TCItems.LAVA_WADERS, TCItems.TERRASPARK_BOOTS,
+                                TCItems.LAVA_WADERS, TCItems.FLAME_WAKER_BOOTS, TCItems.HELLFIRE_TREADS, TCItems.TERRASPARK_BOOTS,
                                 // 蛙类与梯凳、飞毯
                                 TCItems.FROG_LEG, TCItems.FROG_FLIPPER, TCItems.FROG_WEBBING, TCItems.FROG_GEAR,
                                 TCItems.AMBHIPIAN_BOOTS, TCItems.STEP_STOOL, TCItems.FLYING_CARPET,
@@ -116,7 +116,7 @@ public final class TCTabs {
                         acceptGroup(output, "expert",
                                 TCItems.DEMON_HEART, TCItems.ROYAL_GEL, TCItems.SHIELD_OF_CTHULHU, TCItems.WORM_SCARF,
                                 TCItems.BRAIN_OF_CONFUSION, TCItems.HIVE_PACK, TCItems.BONE_GLOVE, TCItems.SHINY_STONE,
-                                TCItems.SOARING_INSIGNIA, TCItems.GRAVITY_GLOBE, TCItems.CELESTIAL_STARBOARD);
+                                TCItems.SOARING_INSIGNIA, TCItems.GRAVITY_GLOBE, TCItems.CELESTIAL_STARBOARD, TCItems.BONE_HELM);
                     })
                     .withTabsAfter(ResourceKey.create(Registries.CREATIVE_MODE_TAB, ResourceLocation.fromNamespaceAndPath(ConfluenceMagicLib.CONFLUENCE_ID, "armors")))
                     .withTabsBefore(

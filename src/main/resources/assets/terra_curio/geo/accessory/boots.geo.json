@@ -1,0 +1,336 @@
+{
+	"format_version": "1.12.0",
+	"minecraft:geometry": [
+		{
+			"description": {
+				"identifier": "geometry.boots",
+				"texture_width": 48,
+				"texture_height": 48,
+				"visible_bounds_width": 3,
+				"visible_bounds_height": 3.5,
+				"visible_bounds_offset": [
+					0,
+					1.25,
+					0
+				]
+			},
+			"bones": [
+				{
+					"name": "bipedHead",
+					"pivot": [
+						0,
+						24,
+						0
+					]
+				},
+				{
+					"name": "armorHead",
+					"parent": "bipedHead",
+					"pivot": [
+						0,
+						24,
+						0
+					]
+				},
+				{
+					"name": "bipedBody",
+					"pivot": [
+						0,
+						24,
+						0
+					]
+				},
+				{
+					"name": "armorBody",
+					"parent": "bipedBody",
+					"pivot": [
+						0,
+						24,
+						0
+					]
+				},
+				{
+					"name": "Belt",
+					"parent": "armorBody",
+					"pivot": [
+						0,
+						0,
+						0
+					]
+				},
+				{
+					"name": "bipedLeftArm",
+					"pivot": [
+						-4,
+						22,
+						0
+					]
+				},
+				{
+					"name": "bipedRightArm",
+					"pivot": [
+						4,
+						22,
+						0
+					]
+				},
+				{
+					"name": "bipedLeftLeg",
+					"pivot": [
+						-2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "armorLeftLeg",
+					"parent": "bipedLeftLeg",
+					"pivot": [
+						2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "armorLeftBoot",
+					"parent": "bipedLeftLeg",
+					"pivot": [
+						2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "Boot",
+					"parent": "armorLeftBoot",
+					"pivot": [
+						0,
+						0,
+						-1
+					],
+					"cubes": [
+						{
+							"origin": [
+								-0.1,
+								0,
+								-3
+							],
+							"size": [
+								5,
+								2,
+								6
+							],
+							"inflate": 0.1,
+							"uv": [
+								0,
+								0
+							]
+						},
+						{
+							"origin": [
+								-0.1,
+								2,
+								-2
+							],
+							"size": [
+								5,
+								2,
+								5
+							],
+							"uv": [
+								0,
+								18
+							]
+						},
+						{
+							"origin": [
+								-0.1,
+								3,
+								-2
+							],
+							"size": [
+								5,
+								1,
+								5
+							],
+							"inflate": 0.1,
+							"uv": [
+								23,
+								0
+							]
+						},
+						{
+							"origin": [
+								5.15,
+								1,
+								-1
+							],
+							"size": [
+								0,
+								6,
+								6
+							],
+							"uv": [
+								0,
+								26
+							]
+						},
+						{
+							"origin": [
+								-0.35,
+								1,
+								-1
+							],
+							"size": [
+								0,
+								6,
+								6
+							],
+							"uv": [
+								0,
+								26
+							]
+						}
+					]
+				},
+				{
+					"name": "bipedRightLeg",
+					"pivot": [
+						2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "armorRightLeg",
+					"parent": "bipedRightLeg",
+					"pivot": [
+						-2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "armorRightBoot",
+					"parent": "bipedRightLeg",
+					"pivot": [
+						-2,
+						12,
+						0
+					]
+				},
+				{
+					"name": "Boot2",
+					"parent": "armorRightBoot",
+					"pivot": [
+						-5,
+						0,
+						-1
+					],
+					"cubes": [
+						{
+							"origin": [
+								-5.1,
+								0,
+								-3
+							],
+							"size": [
+								5,
+								2,
+								6
+							],
+							"inflate": 0.1,
+							"uv": [
+								0,
+								9
+							]
+						},
+						{
+							"origin": [
+								-5.1,
+								2,
+								-2
+							],
+							"size": [
+								5,
+								2,
+								5
+							],
+							"uv": [
+								21,
+								18
+							]
+						},
+						{
+							"origin": [
+								-5.1,
+								3,
+								-2
+							],
+							"size": [
+								5,
+								1,
+								5
+							],
+							"inflate": 0.1,
+							"uv": [
+								23,
+								7
+							]
+						},
+						{
+							"origin": [
+								0.15,
+								1,
+								-1
+							],
+							"size": [
+								0,
+								6,
+								6
+							],
+							"uv": [
+								0,
+								26
+							]
+						},
+						{
+							"origin": [
+								-5.35,
+								1,
+								-1
+							],
+							"size": [
+								0,
+								6,
+								6
+							],
+							"uv": [
+								0,
+								26
+							]
+						}
+					]
+				},
+				{
+					"name": "armorLeftArm",
+					"pivot": [
+						4,
+						22,
+						0
+					],
+					"parent": "bipedLeftArm"
+				},
+				{
+					"name": "armorRightArm",
+					"pivot": [
+						-4,
+						22,
+						0
+					],
+					"parent": "bipedRightArm"
+				}
+			]
+		}
+	]
+}

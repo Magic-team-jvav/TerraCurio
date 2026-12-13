@@ -20,12 +20,7 @@ import java.util.function.Supplier;
 public final class CuriosClient {
     public static void registerRenderers() {
         EntityModelSet entityModels = Minecraft.getInstance().getEntityModels();
-        CuriosRendererRegistry.register(TCItems.WORM_SCARF.get(), () -> new WormScarfRenderer(entityModels));
-        CuriosRendererRegistry.register(TCItems.TERRASPARK_BOOTS.get(), () -> new TerrasparkBootsRenderer(entityModels));
-        CuriosRendererRegistry.register(TCItems.DUNERIDER_BOOTS.get(), () -> new DuneriderBootsRenderer(entityModels));
         CuriosRendererRegistry.register(TCItems.MAGMA_SKULL.get(), () -> new MagmaSkullRenderer(entityModels));
-        CuriosRendererRegistry.register(TCItems.FLURRY_BOOTS.get(), () -> new FlurryBootsRenderer(entityModels));
-        CuriosRendererRegistry.register(TCItems.HERMES_BOOTS.get(), () -> new HermesBootsRenderer(entityModels));
         //CuriosRendererRegistry.register(TCItems.OBSIDIAN_SKULL.get(), () -> new ObsidianSkullRenderer(entityModels));
         CuriosRendererRegistry.register(TCItems.SHIELD_OF_CTHULHU.get(), () -> new ShieldOfCthulhuRenderer(entityModels));
         CuriosRendererRegistry.register(TCItems.NEPTUNES_SHELL.get(), () -> new MermanRenderer(entityModels));
@@ -33,15 +28,13 @@ public final class CuriosClient {
         CuriosRendererRegistry.register(TCItems.MOON_SHELL.get(), () -> new MoonShellRenderer(entityModels));
         CuriosRendererRegistry.register(TCItems.CELESTIAL_SHELL.get(), () -> new MoonShellRenderer(entityModels));
         CuriosRendererRegistry.register(TCItems.FLEDGLING_WINGS.get(), () -> new WingsGeoRenderer(new NormalWingsGeoModel(TCItems.FLEDGLING_WINGS.getId())));
+
+        // geo 分层饰品：按头、身、手、脚等部位把模型挂到玩家骨骼上
+        LayeredGeoRenderer.registerAll();
     }
 
     public static void registerLayers(BiConsumer<ModelLayerLocation, Supplier<LayerDefinition>> layerDefinition) {
-        layerDefinition.accept(WormScarfModel.LAYER_LOCATION, WormScarfModel::createBodyLayer);
-        layerDefinition.accept(TerrasparkBootsModel.LAYER_LOCATION, TerrasparkBootsModel::createBodyLayer);
-        layerDefinition.accept(DuneriderBootsModel.LAYER_LOCATION, DuneriderBootsModel::createBodyLayer);
         layerDefinition.accept(MagmaSkullModel.LAYER_LOCATION, MagmaSkullModel::createBodyLayer);
-        layerDefinition.accept(FlurryBootsModel.LAYER_LOCATION, FlurryBootsModel::createBodyLayer);
-        layerDefinition.accept(HermesBootsModel.LAYER_LOCATION, HermesBootsModel::createBodyLayer);
         //layerDefinition.accept(ObsidianSkullModel.LAYER_LOCATION, ObsidianSkullModel::createBodyLayer);
         layerDefinition.accept(ShieldOfCthulhuModel.LAYER_LOCATION, ShieldOfCthulhuModel::createBodyLayer);
         layerDefinition.accept(MermanModel.LAYER_LOCATION, MermanModel::createBodyLayer);
