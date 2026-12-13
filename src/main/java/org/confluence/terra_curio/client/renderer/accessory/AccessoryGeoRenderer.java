@@ -14,6 +14,7 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.cache.object.GeoCube;
 import software.bernie.geckolib.cache.object.GeoQuad;
@@ -25,11 +26,14 @@ import top.theillusivec4.curios.api.client.ICurioRenderer;
 public class AccessoryGeoRenderer implements ICurioRenderer {
     protected final AccessoryGeoModel geoModel;
     protected final RenderType renderType;
+    /// 剔除外部渲染的类型，里外翻转的负模型用这个。
+    protected final RenderType culledRenderType;
     protected ItemStack stack;
 
     public AccessoryGeoRenderer(AccessoryGeoModel model) {
         this.geoModel = model;
         this.renderType = RenderType.armorCutoutNoCull(model.getTexture());
+        this.culledRenderType = RenderType.entityCutout(model.getTexture());
     }
 
     @Override
@@ -53,6 +57,11 @@ public class AccessoryGeoRenderer implements ICurioRenderer {
         }
     }
 
+    /// 负尺寸（里外翻转）的模型需要剔除外部渲染，普通模型不做背面剔除，避免薄片缺面。
+    protected RenderType currentRenderType() {
+        return geoModel.isNegativeModel() ? culledRenderType : renderType;
+    }
+
     protected boolean shouldRender(ItemStack stack, SlotContext slotContext) {
         return slotContext.visible();
     }
@@ -66,8 +75,10 @@ public class AccessoryGeoRenderer implements ICurioRenderer {
     }
 
     protected void actuallyRender(LivingEntity living, PoseStack poseStack, MultiBufferSource bufferSource, int packedLight, float partialTick, float ageInTick, int slotIndex) {
-        VertexConsumer buffer = bufferSource.getBuffer(renderType);
-        for (GeoBone bone : geoModel.getBakedModel().topLevelBones()) {
+        BakedGeoModel bakedModel = geoModel.getBakedModel();
+        if (bakedModel == null) return;
+        VertexConsumer buffer = bufferSource.getBuffer(currentRenderType());
+        for (GeoBone bone : bakedModel.topLevelBones()) {
             renderRecursively(poseStack, bone, buffer, packedLight);
         }
     }

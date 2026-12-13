@@ -26,6 +26,7 @@ import org.confluence.terra_curio.TerraCurio;
 import org.confluence.terra_curio.client.model.accessory.AccessoryGeoModel;
 import org.confluence.terra_curio.common.init.TCItems;
 import org.joml.Matrix4f;
+import software.bernie.geckolib.cache.object.BakedGeoModel;
 
 public class NormalBalloonGeoRenderer extends AccessoryGeoRenderer {
     public static final ResourceLocation MODEL = TerraCurio.asResource("geo/accessory/normal_balloon.geo.json");
@@ -108,6 +109,9 @@ public class NormalBalloonGeoRenderer extends AccessoryGeoRenderer {
         int flags = itemStack.isEmpty() ? 0 : BALLOON_FLAGS.getInt(itemStack.getItem());
         if (flags == 0) return;
 
+        BakedGeoModel balloonModel = geoModel.getBakedModel();
+        if (balloonModel == null) return;
+
         int balloonFlags = flags & BALLOON_MASK;
         boolean isHorseshoe = (flags & FLAG_HORSESHOE) != 0;
 
@@ -157,7 +161,7 @@ public class NormalBalloonGeoRenderer extends AccessoryGeoRenderer {
             int subFlag = subFlags[si];
             RenderType subType = SUB_RENDER_TYPES.computeIfAbsent(subFlag, f -> RenderType.armorCutoutNoCull(SUB_TEXTURES.get(f)));
             VertexConsumer buffer = bufferSource.getBuffer(subType);
-            for (var bone : geoModel.getBakedModel().topLevelBones()) {
+            for (var bone : balloonModel.topLevelBones()) {
                 renderRecursively(poseStack, bone, buffer, packedLight);
             }
 
@@ -184,9 +188,12 @@ public class NormalBalloonGeoRenderer extends AccessoryGeoRenderer {
 
             // Render horseshoe overlay
             if (isHorseshoe) {
-                VertexConsumer hsBuffer = bufferSource.getBuffer(horseshoeRenderType);
-                for (var bone : horseshoeModel.getBakedModel().topLevelBones()) {
-                    renderRecursively(poseStack, bone, hsBuffer, packedLight);
+                BakedGeoModel horseshoeBaked = horseshoeModel == null ? null : horseshoeModel.getBakedModel();
+                if (horseshoeBaked != null) {
+                    VertexConsumer hsBuffer = bufferSource.getBuffer(horseshoeRenderType);
+                    for (var bone : horseshoeBaked.topLevelBones()) {
+                        renderRecursively(poseStack, bone, hsBuffer, packedLight);
+                    }
                 }
             }
         }

@@ -117,6 +117,7 @@ public class TCRecipeProvider extends RecipeProvider {
         workshop(output, "hero_shield", TCItems.HERO_SHIELD, Ingredient.of(TCItems.PALADINS_SHIELD.get()), Ingredient.of(TCItems.FLESH_KNUCKLES.get()));
         workshop(output, "honey_balloon", TCItems.HONEY_BALLOON, Ingredient.of(TCItems.HONEY_COMB.get()), Ingredient.of(TCItems.SHINY_RED_BALLOON.get()));
         workshop(output, "jellyfish_diving_gear", TCItems.JELLYFISH_DIVING_GEAR, Ingredient.of(TCItems.DIVING_GEAR.get()), Ingredient.of(TCItems.JELLYFISH_NECKLACE.get()));
+        workshop(output, "hellfire_treads", TCItems.HELLFIRE_TREADS, Ingredient.of(TCItems.FLAME_WAKER_BOOTS.get()), Ingredient.of(TCItems.SPECTRE_BOOTS.get()));
         workshop(output, "lava_waders_from_lava_charm", TCItems.LAVA_WADERS,
                 Ingredient.of(TCItems.OBSIDIAN_WATER_WALKING_BOOTS.get()),
                 Ingredient.of(TCItems.OBSIDIAN_ROSE.get()),

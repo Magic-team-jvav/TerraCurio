@@ -439,6 +439,17 @@ public final class TCItems {
                     of(FLUID$WALK, Set.of(TCTags.WATER_LIKE_WALK, TCTags.LAVA_LIKE_WALK)),
                     of(LAVA$IMMUNE$TICKS, 140),
                     of(LAVA$HURT$REDUCE, 0.5F))), // 熔岩靴
+            FLAME_WAKER_BOOTS = registerCurio("flame_waker_boots", builder -> builder.rarity(ORANGE).tooltips(1)
+                    .particle(TerraCurio.asResource("magma_ember"), ParticleTriggers.RUNNING)), // 烈焰靴：纯外观，行走时留下火焰拖尾
+            HELLFIRE_TREADS = registerDirectly("hellfire_treads", name -> new BaseSpeedBoots(1, 40, BaseCurioItem.builder(name).rarity(ORANGE).infos(0).tooltips(2)
+                    .particle(TerraCurio.asResource("magma_ember"), ParticleTriggers.RUNNING)
+                    .accessories(
+                            units(FIRE$IMMUNE),
+                            of(MAY$FLY, MayFlyAbilityValue.of("hellfire_treads", 0.3F, 36, false, false)),
+                            of(FLUID$WALK, Set.of(TCTags.WATER_LIKE_WALK, TCTags.LAVA_LIKE_WALK)),
+                            of(LAVA$IMMUNE$TICKS, 140),
+                            of(LAVA$HURT$REDUCE, 0.5F))
+                    .stepHeight())), // 狱炎战靴：幽灵靴 + 熔岩靴 + 火焰拖尾
             TERRASPARK_BOOTS = registerDirectly("terraspark_boots", name -> new BaseSpeedBoots(1, 40, BaseCurioItem.builder(name).rarity(LIME).tooltips(3).infos(0).particle(TerraCurio.asResource("terraspark"), ParticleTriggers.RUNNING)
                     .accessories(
                             units(ICE$SPEED, ICE$SAFE, FIRE$IMMUNE),
@@ -641,7 +652,7 @@ public final class TCItems {
             BRAIN_OF_CONFUSION = registerCurio("brain_of_confusion", builder -> builder.rarity(EXPERT).accessories(units(BRAIN$OF$CONFUSION)).tooltips(2)), // 混乱之脑
             HIVE_PACK = registerCurio("hive_pack", builder -> builder.rarity(EXPERT).accessories(units(HIVE$PACK))), // 蜂巢背包
             BONE_GLOVE = registerCurio("bone_glove", builder -> builder.rarity(EXPERT).accessories(units(BONE$GLOVE))), // 骨头手套
-    /* 骸骨头盔 */
+            BONE_HELM = registerCurio("bone_helm", builder -> builder.rarity(EXPERT).tooltips(1)), // 骸骨头盔
     /* 挥发明胶 */
     /* 孢子囊 */
     SHINY_STONE = registerDirectly("shiny_stone", name -> new ShinnyStone(BaseCurioItem.builder(name).rarity(EXPERT))), // 闪亮石
