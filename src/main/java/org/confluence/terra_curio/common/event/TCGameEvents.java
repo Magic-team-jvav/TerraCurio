@@ -42,8 +42,9 @@ import org.confluence.terra_curio.network.s2c.InfoCurioCheckPacketS2C;
 import org.confluence.terra_curio.network.s2c.SetItemEntityPickupDelayPacketS2C;
 import org.confluence.terra_curio.network.s2c.TCCommonConfigSyncPacketS2C;
 import org.confluence.terra_curio.util.TCUtils;
-import org.mesdag.portlib.event.PortEventHandler;
+import org.mesdag.portlib.event.PortEventBusSubscriber;
 import org.mesdag.portlib.event.PortEventPriority;
+import org.mesdag.portlib.event.PortSubscribeEvent;
 import org.mesdag.portlib.event.entity.PortEntityInvulnerabilityCheckEvent;
 import org.mesdag.portlib.event.entity.living.PortLivingDamageEvent;
 import org.mesdag.portlib.event.entity.living.PortLivingIncomingDamageEvent;
@@ -51,30 +52,14 @@ import org.mesdag.portlib.event.entity.living.PortMobEffectEvent;
 import org.mesdag.portlib.wrapper.common.damagesource.PortDamageContainer;
 import top.theillusivec4.curios.api.event.CurioChangeEvent;
 
+@PortEventBusSubscriber
 public final class TCGameEvents {
-    public static void init() {
-        PortEventHandler.addListener(TCGameEvents::registerCommand);
-        PortEventHandler.addListener(TCGameEvents::curios);
-        PortEventHandler.addListener(TCGameEvents::entityInvulnerabilityCheck);
-        PortEventHandler.addListener(TCGameEvents::livingIncomingDamage);
-        PortEventHandler.addListener(TCGameEvents::livingDamage$Pre);
-        PortEventHandler.addListener(TCGameEvents::livingFall);
-        PortEventHandler.addListener(TCGameEvents::livingDeath);
-        PortEventHandler.addListener(TCGameEvents::entityJoinLevel);
-        PortEventHandler.addListener(TCGameEvents::playerLogin);
-        PortEventHandler.addListener(TCGameEvents::playerLogout);
-        PortEventHandler.addListener(TCGameEvents::playerTick$Post);
-        PortEventHandler.addListener(TCGameEvents::itemToss);
-        PortEventHandler.addListener(TCGameEvents::livingBreathe);
-        PortEventHandler.addListener(TCGameEvents::finalizeSpawn);
-        PortEventHandler.addListener(PortEventPriority.LOWEST, TCGameEvents::mobEffect$Applicable);
-        PortEventHandler.addListener(TCGameEvents::armorPenetration);
-    }
-
+    @PortSubscribeEvent
     private static void registerCommand(RegisterCommandsEvent event) {
         AccessoriesValueCommand.register(event.getDispatcher());
     }
 
+    @PortSubscribeEvent
     private static void curios(CurioChangeEvent event) {
         LivingEntity living = event.getEntity();
         if (!living.level().isClientSide && !ItemStack.isSameItem(event.getFrom(), event.getTo())) {
@@ -86,6 +71,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void entityInvulnerabilityCheck(PortEntityInvulnerabilityCheckEvent event) {
         if (event.isInvulnerable()) return;
         DamageSource damageSource = event.getSource();
@@ -98,12 +84,14 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void livingIncomingDamage(PortLivingIncomingDamageEvent event) {
         PortDamageContainer container = event.getContainer();
         float invulnerableTicksMultiplier = TCUtils.getValue(event.getEntity(), TCItems.INVULNERABLE$TICKS$MULTIPLIER);
         container.setPostAttackInvulnerabilityTicks((int) (container.getPostAttackInvulnerabilityTicks() * invulnerableTicksMultiplier));
     }
 
+    @PortSubscribeEvent
     private static void livingDamage$Pre(PortLivingDamageEvent.Pre event) {
         float amount = event.getNewDamage();
         if (amount <= 0.0F) return;
@@ -138,6 +126,7 @@ public final class TCGameEvents {
         event.setNewDamage(amount);
     }
 
+    @PortSubscribeEvent
     private static void livingFall(LivingFallEvent event) {
         LivingEntity living = event.getEntity();
         if (living instanceof ServerPlayer serverPlayer) {
@@ -148,6 +137,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void livingDeath(LivingDeathEvent event) {
         DamageSource damageSource = event.getSource();
         if (damageSource.getEntity() instanceof ServerPlayer serverPlayer) {
@@ -156,6 +146,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void entityJoinLevel(EntityJoinLevelEvent event) {
         if (event.loadedFromDisk() || event.getLevel().isClientSide) {
             if (event.getEntity() instanceof LivingEntity living) {
@@ -168,18 +159,21 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void playerLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        ServerPlayer player =(ServerPlayer) event.getEntity();
+        ServerPlayer player = (ServerPlayer) event.getEntity();
         AccessoriesAttachment.of(player).flushAbility(player);
         TCUtils.resetClientPacket(player);
         InfoCurioCheckPacketS2C.sendToClient(player, player.getInventory());
         TCCommonConfigSyncPacketS2C.sync(player);
     }
 
+    @PortSubscribeEvent
     private static void playerLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         RamRune.cancel(event.getEntity());
     }
 
+    @PortSubscribeEvent
     private static void playerTick$Post(TickEvent.PlayerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
         Player player = event.player;
@@ -193,11 +187,13 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void itemToss(ItemTossEvent event) {
         ItemEntity itemEntity = event.getEntity();
         SetItemEntityPickupDelayPacketS2C.sendToAll(itemEntity.getId(), ((ItemEntityAccessor) itemEntity).getPickupDelay());
     }
 
+    @PortSubscribeEvent
     private static void livingBreathe(LivingBreatheEvent event) {
         LivingEntity living = event.getEntity();
         if (event.canBreathe()) return;
@@ -218,6 +214,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void finalizeSpawn(MobSpawnEvent.FinalizeSpawn event) {
         if (event.isSpawnCancelled()) return;
         if (event.getEntity() instanceof Drowned drowned && drowned.getItemBySlot(EquipmentSlot.HEAD).isEmpty() && drowned.getRandom1211().nextFloat() < 0.05F) {
@@ -226,6 +223,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent(priority = PortEventPriority.LOWEST)
     private static void mobEffect$Applicable(PortMobEffectEvent.Applicable event) {
         if (event.getPortResult() != PortMobEffectEvent.Applicable.PortResult.DO_NOT_APPLY) {
             if (TCUtils.getValue(event.getEntity(), TCItems.EFFECT$IMMUNITIES).contains(event.getEffectInstance().getEffect())) {
@@ -234,6 +232,7 @@ public final class TCGameEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void armorPenetration(ArmorPenetrationEvent event) {
         if (event.getDamageSource().is(LibDamageTypes.STAR_CLOAK)) {
             event.setPenetration(event.getPenetration() - 3);

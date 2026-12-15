@@ -17,22 +17,16 @@ import org.confluence.terra_curio.client.renderer.tooltip.MultiFunctionTooltip;
 import org.confluence.terra_curio.mixin.client.accessor.MinecraftAccessor;
 import org.confluence.terra_curio.network.c2s.ShootXBonePacketC2S;
 import org.confluence.terra_curio.util.TCUtils;
-import org.mesdag.portlib.event.PortEventHandler;
+import org.mesdag.portlib.event.PortEventBusSubscriber;
+import org.mesdag.portlib.event.PortSubscribeEvent;
 import org.mesdag.portlib.event.client.PortInputEvent;
 import org.mesdag.portlib.event.client.PortScreenEvent;
 import org.mesdag.portlib.network.PortPacketDistributor;
+import org.mesdag.portlib.wrapper.PortEnvironment;
 
+@PortEventBusSubscriber(value = PortEnvironment.CLIENT)
 public final class TCGameClientEvents {
-    public static void init() {
-        PortEventHandler.addListener(TCGameClientEvents::clientTick$Post);
-        PortEventHandler.addListener(TCGameClientEvents::clientPlayerNetwork$LoggingOut);
-        PortEventHandler.addListener(TCGameClientEvents::movementInputUpdate);
-        PortEventHandler.addListener(TCGameClientEvents::computeFovModifier);
-        PortEventHandler.addListener(TCGameClientEvents::input$InteractionKeyMappingTriggered);
-        PortEventHandler.addListener(TCGameClientEvents::input$MouseScrolling);
-        PortEventHandler.addListener(TCGameClientEvents::screen$MouseScrolled$Pre);
-    }
-
+    @PortSubscribeEvent
     private static void clientTick$Post(TickEvent.ClientTickEvent event) {
         if (event.phase != TickEvent.Phase.START) return;
         Minecraft minecraft = Minecraft.getInstance();
@@ -46,6 +40,7 @@ public final class TCGameClientEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void clientPlayerNetwork$LoggingOut(ClientPlayerNetworkEvent.LoggingOut event) {
         StepStoolHandler.reset();
         TCClientPacketHandler.reset();
@@ -56,6 +51,7 @@ public final class TCGameClientEvents {
         ScopeFovHandler.reset();
     }
 
+    @PortSubscribeEvent
     private static void movementInputUpdate(MovementInputUpdateEvent event) {
         LocalPlayer player = (LocalPlayer) event.getEntity();
         Input input = event.getInput();
@@ -69,12 +65,14 @@ public final class TCGameClientEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void computeFovModifier(ComputeFovModifierEvent event) {
         if (ScopeFovHandler.isScoping()) {
             event.setNewFovModifier(ScopeFovHandler.getFovModifier());
         }
     }
 
+    @PortSubscribeEvent
     private static void input$InteractionKeyMappingTriggered(InputEvent.InteractionKeyMappingTriggered event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return;
@@ -88,6 +86,7 @@ public final class TCGameClientEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void input$MouseScrolling(PortInputEvent.MouseScrollingEvent event) {
         LocalPlayer player = Minecraft.getInstance().player;
         if (player != null && ScopeFovHandler.isScoping()) {
@@ -96,6 +95,7 @@ public final class TCGameClientEvents {
         }
     }
 
+    @PortSubscribeEvent
     private static void screen$MouseScrolled$Pre(PortScreenEvent.MouseScrolled.Pre event) {
         if (MultiFunctionTooltip.isShowing) {
             MultiFunctionTooltip.mouseScrollY -= (int) event.getScrollDeltaY();

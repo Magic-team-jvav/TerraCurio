@@ -7,27 +7,26 @@ import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.network.InfoDisablePacket;
 import org.confluence.terra_curio.network.c2s.*;
 import org.confluence.terra_curio.network.s2c.*;
-import org.mesdag.portlib.event.PortEventHandler;
+import org.mesdag.portlib.event.PortEventBusSubscriber;
+import org.mesdag.portlib.event.PortSubscribeEvent;
 import org.mesdag.portlib.event.lifecycle.PortFMLCommonSetupEvent;
 import org.mesdag.portlib.event.network.PortRegisterPayloadHandlersEvent;
 
+@PortEventBusSubscriber
 public final class TCModEvents {
-    public static void init() {
-        PortEventHandler.addListener(TCModEvents::commonSetup);
-        PortEventHandler.addListener(TCModEvents::modConfig$Reloading);
-        PortEventHandler.addListener(TCModEvents::registerPayloadHandlers);
-    }
-
+    @PortSubscribeEvent
     private static void commonSetup(PortFMLCommonSetupEvent event) {
         event.enqueueWork(TCCommonConfigs::onLoad);
     }
 
+    @PortSubscribeEvent
     private static void modConfig$Reloading(ModConfigEvent.Reloading event) {
         if (event.getConfig().getType() == ModConfig.Type.COMMON && TerraCurio.MODID.equals(event.getConfig().getModId())) {
             TCCommonConfigs.onLoad();
         }
     }
 
+    @PortSubscribeEvent
     private static void registerPayloadHandlers(PortRegisterPayloadHandlersEvent event) {
         event.registrar("1")
                 .registerInGameC2S(StepStoolSteppingPacketC2S.class, StepStoolSteppingPacketC2S.ID, StepStoolSteppingPacketC2S.STREAM_CODEC)

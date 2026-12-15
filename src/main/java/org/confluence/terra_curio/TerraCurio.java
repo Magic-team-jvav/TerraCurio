@@ -8,14 +8,11 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import org.confluence.lib.util.LibClientUtils;
 import org.confluence.lib.util.LibUtils;
 import org.confluence.terra_curio.client.TCClientConfigs;
-import org.confluence.terra_curio.client.event.TCGameClientEvents;
-import org.confluence.terra_curio.client.event.TCModClientEvent;
 import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.common.advancement.CuriosEquippedTrigger;
 import org.confluence.terra_curio.common.attachment.AccessoriesValueCommand;
-import org.confluence.terra_curio.common.event.TCGameEvents;
-import org.confluence.terra_curio.common.event.TCModEvents;
 import org.confluence.terra_curio.common.init.*;
+import org.mesdag.portlib.event.PortEventHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -26,20 +23,17 @@ public class TerraCurio {
     public static final String CURIO_SLOT = "accessory";
 
     public TerraCurio(FMLJavaModLoadingContext context) {
+        PortEventHooks.autoSubscribe(this);
         IEventBus eventBus = context.getModEventBus();
         TCStartupConfigs.register();
         TCCommonConfigs.register(context);
-        TCModEvents.init();
-        TCGameEvents.init();
         if (LibUtils.isPhysicalClient()) {
-            TCModClientEvent.init();
-            TCGameClientEvents.init();
             TCClientConfigs.register(context);
             LibClientUtils.registerConfigScreen(context);
         }
-        TCAttachments.init();
-        TCDataComponentTypes.init();
-        TCArmorMaterials.init();
+        TCAttachments.TYPES.register();
+        TCDataComponentTypes.TYPES.register();
+        TCArmorMaterials.MATERIALS.register();
         TCSoundEvents.SOUNDS.register(eventBus);
         TCEntities.ENTITIES.register(eventBus);
         TCItems.init();

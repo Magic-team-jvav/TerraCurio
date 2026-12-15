@@ -56,7 +56,12 @@ import static org.confluence.terra_curio.api.primitive.ValueType.ofUnit;
 
 @SuppressWarnings("all")
 public final class TCItems {
-    public static void init() {}
+    public static void init() {
+        // 不需要捏
+//        OTHERS.register();
+//        CURIOS.register();
+//        WINGS.register();
+    }
 
     public static final PortItemRegistration OTHERS = PortRegisterHandler.item(TerraCurio.MODID);
     public static final PortItemRegistration CURIOS = PortRegisterHandler.item(TerraCurio.MODID);

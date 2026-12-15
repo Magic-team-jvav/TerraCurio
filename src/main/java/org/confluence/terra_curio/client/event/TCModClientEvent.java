@@ -26,39 +26,34 @@ import org.confluence.terra_curio.client.renderer.tooltip.MultiFunctionTooltip;
 import org.confluence.terra_curio.common.init.TCEntities;
 import org.confluence.terra_curio.common.init.TCMenus;
 import org.confluence.terra_curio.common.init.TCRecipes;
-import org.mesdag.portlib.event.PortEventHandler;
+import org.mesdag.portlib.event.PortEventBusSubscriber;
+import org.mesdag.portlib.event.PortSubscribeEvent;
 import org.mesdag.portlib.event.client.PortRegisterGuiLayersEvent;
 import org.mesdag.portlib.event.client.PortRegisterMenuScreensEvent;
+import org.mesdag.portlib.wrapper.PortEnvironment;
 
+@PortEventBusSubscriber(value = PortEnvironment.CLIENT)
 public final class TCModClientEvent {
-    public static void init() {
-        PortEventHandler.addListener(TCModClientEvent::clientSetup);
-        PortEventHandler.addListener(TCModClientEvent::modConfig$Loading);
-        PortEventHandler.addListener(TCModClientEvent::modConfig$Reloading);
-        PortEventHandler.addListener(TCModClientEvent::registerEntityLayers);
-        PortEventHandler.addListener(TCModClientEvent::registerEntityRenderers);
-        PortEventHandler.addListener(TCModClientEvent::registerGuiLayers);
-        PortEventHandler.addListener(TCModClientEvent::registerMenuScreens);
-        PortEventHandler.addListener(TCModClientEvent::registerClientTooltipComponentFactories);
-        PortEventHandler.addListener(TCModClientEvent::registerRecipeBookCategories);
-    }
-
+    @PortSubscribeEvent
     private static void clientSetup(FMLClientSetupEvent event) {
         event.enqueueWork(CuriosClient::registerRenderers);
     }
 
+    @PortSubscribeEvent
     private static void modConfig$Loading(ModConfigEvent.Loading event) {
         if (event.getConfig().getType() == ModConfig.Type.CLIENT && TerraCurio.MODID.equals(event.getConfig().getModId())) {
             TCClientConfigs.onLoad();
         }
     }
 
+    @PortSubscribeEvent
     private static void modConfig$Reloading(ModConfigEvent.Reloading event) {
         if (event.getConfig().getType() == ModConfig.Type.CLIENT && TerraCurio.MODID.equals(event.getConfig().getModId())) {
             TCClientConfigs.onLoad();
         }
     }
 
+    @PortSubscribeEvent
     private static void registerEntityLayers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         CuriosClient.registerLayers(event::registerLayerDefinition);
         event.registerLayerDefinition(BeeProjectileModel.LAYER_LOCATION, BeeProjectileModel::createBodyLayer);
@@ -66,6 +61,7 @@ public final class TCModClientEvent {
         event.registerLayerDefinition(StepStoolModel.LAYER_LOCATION, StepStoolModel::createBodyLayer);
     }
 
+    @PortSubscribeEvent
     private static void registerEntityRenderers(EntityRenderersEvent.RegisterRenderers event) {
         event.registerEntityRenderer(TCEntities.BEE_PROJECTILE.get(), BeeProjectileRenderer::new);
         event.registerEntityRenderer(TCEntities.STEP_STOOL.get(), StepStoolRenderer::new);
@@ -73,19 +69,23 @@ public final class TCModClientEvent {
         event.registerEntityRenderer(TCEntities.X_BONE.get(), XBoneProjectileRenderer::new);
     }
 
+    @PortSubscribeEvent
     private static void registerGuiLayers(PortRegisterGuiLayersEvent event) {
         event.registerAboveAll(TerraCurio.asResource("info_hud"), new InfoHudOverlay());
         event.registerBelow(VanillaGuiOverlay.HELMET.id(), TerraCurio.asResource("diving_helmet"), new DivingHelmetOverlay());
     }
 
+    @PortSubscribeEvent
     private static void registerMenuScreens(PortRegisterMenuScreensEvent event) {
         event.register(TCMenus.WORKSHOP.get(), WorkshopScreen::new);
     }
 
+    @PortSubscribeEvent
     private static void registerClientTooltipComponentFactories(RegisterClientTooltipComponentFactoriesEvent event) {
         event.register(TooltipComponentsValue.Multi.class, multi -> new MultiFunctionTooltip(multi.storages()));
     }
 
+    @PortSubscribeEvent
     private static void registerRecipeBookCategories(RegisterRecipeBookCategoriesEvent event) {
         event.registerRecipeCategoryFinder(TCRecipes.WORKSHOP_TYPE.get(), recipeHolder -> RecipeBookCategories.UNKNOWN);
     }
