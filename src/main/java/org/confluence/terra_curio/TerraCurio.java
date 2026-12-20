@@ -5,13 +5,13 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
-import org.confluence.lib.util.LibClientUtils;
 import org.confluence.lib.util.LibUtils;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.common.TCCommonConfigs;
 import org.confluence.terra_curio.common.advancement.CuriosEquippedTrigger;
 import org.confluence.terra_curio.common.attachment.AccessoriesValueCommand;
 import org.confluence.terra_curio.common.init.*;
+import org.mesdag.portlib.client.gui.PortConfigurationScreen;
 import org.mesdag.portlib.event.PortEventHooks;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -29,7 +29,7 @@ public class TerraCurio {
         TCCommonConfigs.register(context);
         if (LibUtils.isPhysicalClient()) {
             TCClientConfigs.register(context);
-            LibClientUtils.registerConfigScreen(context);
+            PortConfigurationScreen.registerExtensionPoint(context);
         }
         TCAttachments.TYPES.register();
         TCDataComponentTypes.TYPES.register();
