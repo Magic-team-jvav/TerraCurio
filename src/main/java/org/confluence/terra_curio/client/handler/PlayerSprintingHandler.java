@@ -2,7 +2,7 @@ package org.confluence.terra_curio.client.handler;
 
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.util.Mth;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.mixed.ITCLivingEntity;
 
 public final class PlayerSprintingHandler {
@@ -63,13 +63,7 @@ public final class PlayerSprintingHandler {
         }
 
         if (x != 0.0 || z != 0.0) {
-            float rad = localPlayer.getYRot() * Mth.DEG_TO_RAD;
-            float cos = Mth.cos(rad);
-            float sin = Mth.sin(rad);
-            double mx = x * cos + z * -sin;
-            double mz = x * sin + z * cos;
-            double factor = localPlayer.onGround() ? 1.5 : 1.1;
-            localPlayer.setDeltaMovement(localPlayer.getDeltaMovement().add(factor * mx, 0.0, factor * mz));
+            AccessoryMovementModifiers.dash(localPlayer, x, z, 1.5, 1.1);
             ITCLivingEntity.of(localPlayer).terra_curio$getJumpParticleState().sprintDashTicks = 3;
             xxa = Movement.NONE;
             zza = Movement.NONE;
