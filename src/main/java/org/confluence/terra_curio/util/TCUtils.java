@@ -35,6 +35,7 @@ import net.minecraftforge.common.ForgeMod;
 import org.confluence.lib.common.LibEffects;
 import org.confluence.lib.common.LibTags;
 import org.confluence.lib.util.LibEntityUtils;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.api.primitive.PrimitiveValue;
 import org.confluence.terra_curio.api.primitive.UnitValue;
 import org.confluence.terra_curio.api.primitive.ValueType;
@@ -328,10 +329,11 @@ public final class TCUtils {
         if (player == touched || ITCEntity.of(player).terra_curio$getCthulhuSprintingTime() <= 20)
             return;
         if (LibEntityUtils.getOwner(touched) instanceof LivingEntity target && player != target) {
-            Vec3 vector = player.getDeltaMovement();
+            Entity mover = AccessoryMovementModifiers.getDashTarget(player);
+            Vec3 vector = mover.getDeltaMovement();
             LibEntityUtils.knockBack(player, touched, new Vec3(vector.x * 1.2, 0.2, vector.z * 1.2));
             touched.hurt(player.damageSources().playerAttack(player), 7.8F);
-            player.setDeltaMovement(vector.scale(-0.9));
+            mover.setDeltaMovement(vector.scale(-0.9));
             ITCEntity.of(player).terra_curio$setCthulhuSprintingTime(20);
         }
     }
@@ -357,9 +359,7 @@ public final class TCUtils {
             sprint = true;
         }
         if (sprint) {
-            float f = player.getYRot() * Mth.DEG_TO_RAD;
-            double factor = player.onGround() ? 1.6 : 1.2;
-            player.setDeltaMovement(player.getDeltaMovement().add(-Mth.sin(f) * factor, 0.0D, Mth.cos(f) * factor));
+            AccessoryMovementModifiers.dash(player, 0, 1, 1.6, 1.2);
             ITCEntity.of(player).terra_curio$setCthulhuSprintingTime(32);
         }
     }
