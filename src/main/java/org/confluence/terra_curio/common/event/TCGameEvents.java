@@ -179,6 +179,9 @@ public final class TCGameEvents {
         Player player = event.player;
         if (!player.isPassenger()) {
             TCUtils.applyFluidWalk(player);
+            if (player instanceof ServerPlayer && player.onGround()) {
+                AccessoriesAttachment.of(player).resetJumpState();
+            }
         }
         if (player instanceof ServerPlayer serverPlayer) {
             if (serverPlayer.level().getGameTime() % 200 == 0) {

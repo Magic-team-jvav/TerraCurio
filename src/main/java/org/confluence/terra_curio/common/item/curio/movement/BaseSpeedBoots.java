@@ -2,6 +2,7 @@ package org.confluence.terra_curio.common.item.curio.movement;
 
 import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -10,6 +11,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import org.confluence.lib.util.LibUtils;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
 import org.confluence.terra_curio.client.handler.TCClientPacketHandler;
@@ -56,8 +58,9 @@ public class BaseSpeedBoots extends BaseCurioItem {
     protected void speedUp(SlotContext slotContext, ItemStack stack, int acceleration, int maxSpeed) {
         if (TCClientConfigs.speedUp && slotContext.entity() instanceof Player player && player.isLocalPlayer()) {
             int speed = LibUtils.getItemStackNbtNoCopy(stack).getInt(KEY);
-            if (player.zza > 0 && !player.horizontalCollision && !player.isCrouching()) {
-                if (player.onGround() && !player.swinging) {
+            Entity mover = AccessoryMovementModifiers.getMovementTarget(player);
+            if (player.zza > 0 && !mover.horizontalCollision && !player.isCrouching()) {
+                if (mover.onGround() && !player.swinging) {
                     if (TCClientPacketHandler.isHasMagiluminescence() || PlayerJumpHandler.isInfiniteFlight()) {
                         acceleration *= 2;
                     }

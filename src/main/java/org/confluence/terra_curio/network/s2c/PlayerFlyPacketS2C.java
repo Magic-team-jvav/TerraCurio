@@ -8,8 +8,8 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryJumpState;
 import org.confluence.terra_curio.api.primitive.MayFlyAbilityValue;
-import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
 import org.confluence.terra_curio.common.init.TCItems;
 import org.confluence.terra_curio.util.TCUtils;
 import org.mesdag.portlib.network.IPortPacket;
@@ -37,7 +37,7 @@ public record PlayerFlyPacketS2C(
 
     @Override
     public void work(Player player) {
-        PlayerJumpHandler.handleFlyPacket(flyStacks);
+        AccessoryJumpState.of(player).setFlights(flyStacks);
     }
 
     public static void sendToClient(ServerPlayer player) {

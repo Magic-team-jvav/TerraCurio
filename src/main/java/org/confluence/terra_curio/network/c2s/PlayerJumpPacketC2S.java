@@ -3,11 +3,11 @@ package org.confluence.terra_curio.network.c2s;
 import io.netty.buffer.ByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.phys.Vec3;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryJumpState;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.common.item.curio.combat.RamRune;
-import org.confluence.terra_curio.network.s2c.PlayerJumpTriggeredPacketS2C;
 import org.mesdag.portlib.network.IPortPacket;
 import org.mesdag.portlib.network.PortPacketDistributor;
 import org.mesdag.portlib.network.codec.PortByteBufCodecs;
@@ -16,8 +16,10 @@ import org.mesdag.portlib.network.codec.PortStreamCodec;
 public record PlayerJumpPacketC2S(byte jumpState, float motionY, byte jumpType) implements IPortPacket.C2S {
     public static final byte JUMP_BY_SELF = 1;
     public static final byte RESET_FALL_DISTANCE = 2;
+    /// 本刻消耗翅膀飞行时间，滑翔、火箭靴和钩爪牵引均不设置此位。
+    public static final byte USING_WINGS = 4;
 
-    /** 无跳跃粒子（飞行、攀爬等） */
+    /// 无跳跃粒子（飞行、攀爬等）
     public static final byte JUMP_NONE = 0;
     public static final byte JUMP_SANDSTORM = 1;
     public static final byte JUMP_BLIZZARD = 2;
@@ -40,20 +42,23 @@ public record PlayerJumpPacketC2S(byte jumpState, float motionY, byte jumpType) 
 
     @Override
     public void work(ServerPlayer player) {
-        player.hasImpulse = true;
-        if ((jumpState & JUMP_BY_SELF) != 0) {
-            player.awardStat(Stats.JUMP);
-            player.causeFoodExhaustion(player.isSprinting() ? 0.2F : 0.05F);
+        // 接管移动的坐骑只接受按键，迟到的步行数据不能改变骑乘速度或重复扣除能力。
+        if (AccessoryMovementModifiers.getMovementTarget(player) != player) {
+            return;
         }
+        if (jumpType != JUMP_NONE) {
+            AccessoryJumpState.of(player).recordJump(jumpType);
+        } else if ((jumpState & USING_WINGS) != 0) {
+            AccessoryJumpState.of(player).recordWingUse(player);
+        }
+        player.hasImpulse = true;
         if ((jumpState & RESET_FALL_DISTANCE) != 0) {
             player.resetFallDistance();
         }
         Vec3 motion = player.getDeltaMovement();
         player.setDeltaMovement(motion.x, motionY, motion.z);
         RamRune.cancelOnJump(player, motionY);
-        if (jumpType != JUMP_NONE) {
-            PlayerJumpTriggeredPacketS2C.sendToTrackingPlayers(player, jumpType);
-        }
+        AccessoryJumpState.triggerJump(player, jumpType, (jumpState & JUMP_BY_SELF) != 0);
     }
 
     public static void sendToServer(byte jumpState, float motionY, byte jumpType) {

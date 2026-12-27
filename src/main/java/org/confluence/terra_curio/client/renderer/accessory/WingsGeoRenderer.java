@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.world.entity.LivingEntity;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers.MovementMount;
 import org.confluence.terra_curio.client.model.accessory.AccessoryGeoModel;
 import org.confluence.terra_curio.client.model.accessory.NormalWingsGeoModel;
 import software.bernie.geckolib.constant.DataTickets;
@@ -30,7 +31,13 @@ public class WingsGeoRenderer extends AccessoryGeoRenderer {
         AnimationState<AccessoryGeoModel> animationState = new AnimationState<>(geoModel, 0, 0, partialTick, false);
         animationState.setData(DataTickets.TICK, (double) living.tickCount + partialTick);
         NormalWingsGeoModel.State state;
-        if (living == Minecraft.getInstance().player) {
+        if (living.getControlledVehicle() instanceof MovementMount mount) {
+            state = switch (mount.wingState()) {
+                case FLYING -> NormalWingsGeoModel.State.FLYING;
+                case GLIDING -> NormalWingsGeoModel.State.GLIDING;
+                case IDLE -> NormalWingsGeoModel.State.IDLING;
+            };
+        } else if (living == Minecraft.getInstance().player) {
             state = NormalWingsGeoModel.State.local();
         } else {
             state = NormalWingsGeoModel.State.remote(living.getDeltaMovement().y);

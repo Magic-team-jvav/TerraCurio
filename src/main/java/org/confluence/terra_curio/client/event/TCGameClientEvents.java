@@ -10,6 +10,8 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
 import net.minecraftforge.common.Tags;
 import net.minecraftforge.event.TickEvent;
+import org.confluence.terra_curio.api.AccessoryJumpState;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.client.TCKeyBindings;
 import org.confluence.terra_curio.client.handler.*;
@@ -51,6 +53,12 @@ public final class TCGameClientEvents {
         ScopeFovHandler.reset();
     }
 
+    /// 客户端重生或切换维度时，新玩家实体应沿用已收到的装备能力。
+    @PortSubscribeEvent
+    private static void clientPlayerNetwork$Clone(ClientPlayerNetworkEvent.Clone event) {
+        AccessoryJumpState.of(event.getNewPlayer()).copyEquipmentFrom(AccessoryJumpState.of(event.getOldPlayer()));
+    }
+
     @PortSubscribeEvent
     private static void movementInputUpdate(MovementInputUpdateEvent event) {
         LocalPlayer player = (LocalPlayer) event.getEntity();
@@ -58,7 +66,9 @@ public final class TCGameClientEvents {
         boolean jumping = input.jumping;
 
         PlayerJumpHandler.handle(player, jumping);
-        PlayerClimbHandler.handle(player, input.getMoveVector(), jumping);
+        if (AccessoryMovementModifiers.getMovementTarget(player) == player) {
+            PlayerClimbHandler.handle(player, input.getMoveVector(), jumping);
+        }
 
         if (TCClientPacketHandler.isHasTabi()) {
             PlayerSprintingHandler.handle(player, input);

@@ -7,7 +7,7 @@ import net.minecraft.util.Tuple;
 import net.minecraft.world.entity.player.Player;
 import org.confluence.lib.util.LibStreamCodecUtils;
 import org.confluence.terra_curio.TerraCurio;
-import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
+import org.confluence.terra_curio.api.AccessoryJumpState;
 import org.confluence.terra_curio.common.attachment.AccessoriesAttachment;
 import org.confluence.terra_curio.common.init.TCItems;
 import org.mesdag.portlib.network.IPortPacket;
@@ -43,7 +43,7 @@ public record PlayerJumpPacketS2C(
 
     @Override
     public void work(Player player) {
-        PlayerJumpHandler.handleJumpPacket(
+        AccessoryJumpState.of(player).setJumps(
                 fartSpeed,
                 sandstormSpeed,
                 sandstormTicks,
