@@ -10,7 +10,7 @@ import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.lib.network.IPacketS2C;
 import org.confluence.lib.util.LibStreamCodecUtils;
 import org.confluence.terra_curio.TerraCurio;
-import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
+import org.confluence.terra_curio.api.AccessoryJumpState;
 import org.confluence.terra_curio.common.attachment.AccessoriesAttachment;
 import org.confluence.terra_curio.common.init.TCItems;
 
@@ -41,7 +41,7 @@ public record PlayerJumpPacketS2C(float fartSpeed,
 
     @Override
     public void work(Player player) {
-        PlayerJumpHandler.handleJumpPacket(
+        AccessoryJumpState.of(player).setJumps(
                 fartSpeed,
                 sandstormSpeed,
                 sandstormTicks,

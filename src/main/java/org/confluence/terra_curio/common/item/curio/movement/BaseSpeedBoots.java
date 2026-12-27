@@ -4,6 +4,7 @@ import com.google.common.collect.ImmutableMultimap;
 import com.google.common.collect.Multimap;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.ItemStack;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.lib.util.LibUtils;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
 import org.confluence.terra_curio.client.handler.TCClientPacketHandler;
@@ -58,10 +60,12 @@ public class BaseSpeedBoots extends BaseCurioItem {
         LibUtils.forMixin$Inject();
         if (TCClientConfigs.speedUp && slotContext.entity() instanceof Player player && player.isLocalPlayer()) {
             int speed = LibUtils.getItemStackNbtNoCopy(stack).getInt(KEY);
-            if (player.zza > 0 && !player.horizontalCollision && !player.isCrouching()) {
-                if (player.onGround()) {
-                    if (TCClientPacketHandler.isHasMagiluminescence() || PlayerJumpHandler.isInfiniteFlight())
+            Entity mover = AccessoryMovementModifiers.getMovementTarget(player);
+            if (player.zza > 0 && !mover.horizontalCollision && !player.isCrouching()) {
+                if (mover.onGround()) {
+                    if (TCClientPacketHandler.isHasMagiluminescence() || PlayerJumpHandler.isInfiniteFlight()) {
                         acceleration *= 2;
+                    }
                     int actually = Math.min(maxSpeed - speed, acceleration);
                     int value = speed + actually;
                     if (actually > 0) {

@@ -8,7 +8,7 @@ import net.minecraft.world.entity.player.Player;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.lib.network.IPacketS2C;
 import org.confluence.terra_curio.TerraCurio;
-import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
+import org.confluence.terra_curio.api.AccessoryJumpState;
 import org.confluence.terra_curio.common.init.TCItems;
 import org.confluence.terra_curio.util.TCUtils;
 
@@ -23,7 +23,7 @@ public record InfiniteFlightPacketS2C(boolean enable) implements IPacketS2C {
 
     @Override
     public void work(Player player) {
-        PlayerJumpHandler.handleInfiniteFlight(enable);
+        AccessoryJumpState.of(player).setInfiniteFlight(enable);
     }
 
     public static void sendToClient(ServerPlayer serverPlayer) {

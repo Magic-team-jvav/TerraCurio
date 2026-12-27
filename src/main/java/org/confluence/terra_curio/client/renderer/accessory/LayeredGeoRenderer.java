@@ -2,16 +2,11 @@ package org.confluence.terra_curio.client.renderer.accessory;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap;
-import it.unimi.dsi.fastutil.objects.ObjectIntImmutablePair;
-import it.unimi.dsi.fastutil.objects.ObjectIntPair;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
-import it.unimi.dsi.fastutil.objects.Reference2ObjectOpenHashMap;
+import it.unimi.dsi.fastutil.objects.*;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
@@ -25,6 +20,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.neoforged.neoforge.registries.DeferredItem;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers.MovementMount;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers.WingState;
 import org.confluence.terra_curio.client.handler.PlayerJumpHandler;
 import org.confluence.terra_curio.client.model.accessory.AccessoryGeoModel;
 import org.confluence.terra_curio.client.model.accessory.StarboardGeoModel;
@@ -408,9 +405,12 @@ public class LayeredGeoRenderer extends AccessoryGeoRenderer {
 
         /// 判断目标当前是否满足显示条件。
         ///
-        /// 本地玩家取跳跃处理器里的真实状态；其他玩家没有同步该状态，退化为是否离地。
+        /// 接管移动的坐骑同步骑手姿态。步行玩家使用本地跳跃状态，远端步行玩家按离地情况判断。
         public boolean visible(LivingEntity living) {
             if (this == ALWAYS) return true;
+            if (living.getControlledVehicle() instanceof MovementMount mount) {
+                return this == FLYING && mount.wingState() != WingState.IDLE;
+            }
             if (living != Minecraft.getInstance().player) return airborne(living);
             return switch (this) {
                 case FLYING -> PlayerJumpHandler.isOnFlight() || PlayerJumpHandler.isOnGlide();

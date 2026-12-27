@@ -12,6 +12,8 @@ import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.network.PacketDistributor;
 import org.confluence.terra_curio.TerraCurio;
+import org.confluence.terra_curio.api.AccessoryJumpState;
+import org.confluence.terra_curio.api.AccessoryMovementModifiers;
 import org.confluence.terra_curio.client.TCClientConfigs;
 import org.confluence.terra_curio.client.TCKeyBindings;
 import org.confluence.terra_curio.client.handler.*;
@@ -48,6 +50,12 @@ public final class TCGameClientEvents {
         BalloonPhysicsGroup.reset();
     }
 
+    /// 客户端重生或切换维度时，新玩家实体应沿用已收到的装备能力。
+    @SubscribeEvent
+    public static void clientPlayerNetwork$Clone(ClientPlayerNetworkEvent.Clone event) {
+        AccessoryJumpState.of(event.getNewPlayer()).copyEquipmentFrom(AccessoryJumpState.of(event.getOldPlayer()));
+    }
+
     @SubscribeEvent
     public static void movementInputUpdate(MovementInputUpdateEvent event) {
         LocalPlayer player = (LocalPlayer) event.getEntity();
@@ -56,7 +64,9 @@ public final class TCGameClientEvents {
 
 
         PlayerJumpHandler.handle(player, jumping);
-        PlayerClimbHandler.handle(player, input.getMoveVector(), jumping);
+        if (AccessoryMovementModifiers.getMovementTarget(player) == player) {
+            PlayerClimbHandler.handle(player, input.getMoveVector(), jumping);
+        }
 
         if (TCClientPacketHandler.isHasTabi() /* confluence mixin here */) {
             PlayerSprintingHandler.handle(player, input);
