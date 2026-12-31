@@ -12,8 +12,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
-
-import org.confluence.lib.common.entitiy.IAxisZRotate;
+import org.confluence.lib.api.entity.IAxisZRotate;
 import org.confluence.lib.util.LibEntityUtils;
 
 import java.util.HashSet;
